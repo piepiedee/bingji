@@ -821,6 +821,286 @@ body {
   outline: none;
 }
 
+/* ---------- M4 图表 ---------- */
+.chart-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 16px 14px;
+  margin-bottom: 12px;
+}
+
+.chart-card-title {
+  font-size: 13px;
+  color: var(--sub);
+  margin-bottom: 12px;
+}
+
+.donut-wrap {
+  position: relative;
+  width: 170px;
+  margin: 0 auto;
+}
+
+.donut { display: block; width: 100%; }
+
+.donut-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+
+.donut-label { font-size: 11px; color: var(--sub); }
+
+.donut-total {
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.donut-legend {
+  margin-top: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.legend-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.legend-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  flex: none;
+}
+
+.legend-name { flex: 1; }
+
+.legend-pct {
+  color: var(--sub);
+  font-size: 12px;
+  width: 46px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.legend-amt {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  width: 86px;
+  text-align: right;
+}
+
+/* 近 6 个月柱状趋势 */
+.trend {
+  display: flex;
+  gap: 6px;
+  padding: 4px 2px 0;
+}
+
+.trend-col {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+
+.trend-bars {
+  display: flex;
+  gap: 4px;
+  align-items: flex-end;
+  height: 84px;
+}
+
+.bar {
+  width: 10px;
+  border-radius: 4px 4px 2px 2px;
+}
+
+.bar-exp { background: var(--primary); }
+.bar-inc { background: var(--income); }
+
+.trend-label { font-size: 11px; color: var(--sub); }
+
+.trend-key {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--sub);
+}
+
+.trend-key span::before {
+  content: "";
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 5px;
+}
+
+.key-expense::before { background: var(--primary); }
+.key-income::before { background: var(--income); }
+
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet-mask { transition: none; }
+}
+
+/* ---------- 我的页：游戏化卡片 ---------- */
+.me-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 18px 16px;
+  margin-bottom: 12px;
+}
+
+.me-top { display: flex; gap: 14px; align-items: flex-start; }
+
+.me-avatar {
+  width: 56px; height: 56px; flex: none;
+  border-radius: 50%;
+  background: var(--primary-soft);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 30px;
+}
+
+.me-info { flex: 1; min-width: 0; }
+.me-hello { font-size: 16px; font-weight: 700; }
+.me-title { font-size: 13px; color: var(--primary); margin-top: 2px; font-weight: 600; }
+.me-quip { font-size: 12px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
+
+.me-stats {
+  display: flex;
+  margin-top: 14px;
+  background: var(--card-alt);
+  border-radius: 10px;
+  padding: 10px 0;
+}
+
+.me-stat { flex: 1; text-align: center; }
+.me-stat + .me-stat { border-left: 1px solid var(--line); }
+.me-stat-num { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.me-stat-label { font-size: 11px; color: var(--sub); margin-top: 2px; }
+
+/* 可点击的列表项 */
+.list-item { cursor: pointer; }
+.list-item:active { background: var(--card-alt); }
+
+/* ---------- 预算卡片 ---------- */
+.budget-card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.budget-head {
+  display: flex; justify-content: space-between; align-items: center;
+  font-size: 13px; margin-bottom: 8px;
+}
+
+.budget-left { color: var(--income); font-weight: 600; }
+.budget-over { color: var(--expense); font-weight: 700; }
+
+.budget-track {
+  height: 8px; border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+}
+
+.budget-fill {
+  height: 100%; border-radius: 999px;
+  background: var(--primary);
+  transition: width 0.4s ease;
+}
+
+.budget-fill.over { background: var(--expense); }
+
+.budget-tip { font-size: 11px; color: var(--sub); margin-top: 6px; }
+
+.budget-hint {
+  padding: 0 20px 20px;
+  font-size: 12px; color: var(--sub); line-height: 1.6;
+}
+
+/* ---------- 弹窗居中小标题（预算/备份/关于） ---------- */
+.sheet-title-mini {
+  flex: 1; text-align: center;
+  font-size: 15px; font-weight: 700;
+}
+
+.sheet-head-spacer { flex: 1; }
+
+/* ---------- 备份 / 关于 ---------- */
+.backup-body { padding: 8px 16px 20px; }
+
+.backup-btn {
+  display: block; width: 100%;
+  background: var(--card-alt);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  margin-bottom: 10px;
+  font-size: 15px; font-weight: 600;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.backup-btn small {
+  display: block;
+  font-size: 12px; font-weight: 400;
+  color: var(--sub);
+  margin-top: 4px;
+}
+
+.backup-btn:active { background: var(--primary-soft); }
+
+.backup-note { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 4px; }
+
+.about-body { padding: 8px 20px 24px; text-align: center; }
+.about-logo { font-size: 44px; }
+.about-name { font-size: 18px; font-weight: 700; margin-top: 6px; }
+.about-ver { font-size: 12px; color: var(--sub); font-weight: 400; }
+.about-text { font-size: 13px; color: var(--ink); line-height: 1.7; margin-top: 12px; text-align: left; }
+.about-credit { color: var(--sub); font-size: 12px; }
+
+/* ---------- 记账即时反馈：小鱼干飞起来 ---------- */
+.fish-fly {
+  position: absolute;
+  right: 28px;
+  bottom: 150px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--primary);
+  pointer-events: none;
+  z-index: 60;
+  animation: fishFly 1.4s ease-out forwards;
+}
+
+@keyframes fishFly {
+  0% { opacity: 0; transform: translateY(10px) scale(0.8); }
+  20% { opacity: 1; transform: translateY(0) scale(1.1); }
+  100% { opacity: 0; transform: translateY(-70px) scale(1); }
+}
+
+/* 底部标签：选中时图标微微放大，更可爱 */
+.tab .tab-icon { transition: transform 0.15s ease; }
+.tab.active .tab-icon { transform: scale(1.15); }
+
+@media (prefers-reduced-motion: reduce) {
+  .fish-fly { animation: none; opacity: 1; }
+  .budget-fill { transition: none; }
+  .tab .tab-icon { transition: none; }
 }

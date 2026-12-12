@@ -103,14 +103,14 @@ function dateStr(d) {
 
 function todayStr() { return dateStr(new Date()); }
 
+var DEMO_VERSION = 2; // 演示数据版本：旧版本缓存自动重建（修过未来日期 bug）
+
 function buildDemoLedger() {
   var cats = defaultCategories();
   var records = [];
-  var now = new Date();
-  var y = now.getFullYear(), m = now.getMonth();
-  function d(offsetDays) {
-    var t = new Date(y, m, 1);
-    t.setDate(t.getDate() + offsetDays);
+  function d(daysAgo) {
+    var t = new Date();
+    t.setDate(t.getDate() - daysAgo);
     return dateStr(t);
   }
   var samples = [
@@ -138,10 +138,10 @@ function buildDemoLedger() {
     ['c_shopping', 259, 20, '示例：新围巾'],
     ['c_food_coffee', 18, 22, '示例：奶茶'],
     ['c_medical', 120, 25, '示例：洗牙'],
-    ['c_salary', 12000, -8, '示例：11月工资'],
-    ['c_housing', 2600, -7, '示例：房租（演示）'],
-    ['c_food_group', 210, -5, '示例：生日聚餐'],
-    ['c_shopping', 76, -3, '示例：拖鞋']
+    ['c_salary', 12000, 41, '示例：上月工资'],
+    ['c_housing', 2600, 40, '示例：房租（演示）'],
+    ['c_food_group', 210, 38, '示例：生日聚餐'],
+    ['c_shopping', 76, 36, '示例：拖鞋']
   ];
   samples.forEach(function (s, i) {
     records.push({
@@ -153,7 +153,7 @@ function buildDemoLedger() {
       note: s[3]
     });
   });
-  return { version: 2, categories: cats, records: records };
+  return { version: 2, demoVersion: DEMO_VERSION, categories: cats, records: records };
 }
 
 function loadDemoLedger() {
@@ -163,7 +163,13 @@ function loadDemoLedger() {
     localStorage.setItem(DEMO_LEDGER_KEY, JSON.stringify(demo));
     return demo;
   }
-  return parseLedger(raw);
+  var demo = parseLedger(raw);
+  if (demo.demoVersion !== DEMO_VERSION) {
+    // 旧版演示数据（比如日期算到未来了），重建
+    demo = buildDemoLedger();
+    localStorage.setItem(DEMO_LEDGER_KEY, JSON.stringify(demo));
+  }
+  return demo;
 }
 
 function saveDemoLedger(data) {
@@ -179,6 +185,76 @@ function saveAll(data) {
   if (demoOn()) saveDemoLedger(data);
   else saveLedger(data);
 }
+
+// ---------- 游戏化：小鱼干 / 连续打卡 / 预算 / 上次用的分类 ----------
+var FISH_KEY = 'bingji_fish';
+var STREAK_KEY = 'bingji_streak';
+var BUDGET_KEY = 'bingji_budget';
+var LASTCAT_KEY = 'bingji_lastcat';
+
+function getFish() { return parseInt(localStorage.getItem(FISH_KEY) || '0', 10) || 0; }
+function getBudget() { return parseFloat(localStorage.getItem(BUDGET_KEY) || '0') || 0; }
+
+function getStreak() {
+  try {
+    var s = JSON.parse(localStorage.getItem(STREAK_KEY) || 'null');
+    if (s && typeof s.count === 'number' && typeof s.last === 'string') return s;
+  } catch (e) { /* 坏数据当没有 */ }
+  return { last: '', count: 0 };
+}
+
+function yesterdayStr() {
+  var t = new Date();
+  t.setDate(t.getDate() - 1);
+  return dateStr(t);
+}
+
+// 对外显示的连续天数：隔了一天没记就清零
+function streakDays() {
+  var s = getStreak();
+  if (!s.last) return 0;
+  if (s.last === todayStr() || s.last === yesterdayStr()) return s.count;
+  return 0;
+}
+
+// 记一笔成功后调用：+1 小鱼干、打卡。返回 { fish, streak }
+function grantReward() {
+  var fish = getFish() + 1;
+  localStorage.setItem(FISH_KEY, String(fish));
+  var s = getStreak();
+  var today = todayStr();
+  if (s.last !== today) {
+    s.count = (s.last === yesterdayStr()) ? s.count + 1 : 1;
+    s.last = today;
+    localStorage.setItem(STREAK_KEY, JSON.stringify(s));
+  }
+  return { fish: fish, streak: s.count };
+}
+
+function catTitle(fish) {
+  if (fish >= 300) return '传说猫管家';
+  if (fish >= 100) return '金牌铲屎官';
+  if (fish >= 50) return '资深猫奴';
+  if (fish >= 20) return '见习猫奴';
+  return '新手猫奴';
+}
+
+// 饼饼的傲娇语录（每天换一句）
+var ME_QUIPS = [
+  '才、才不是特意帮你记账的，只是路过而已！',
+  '哼，这点小钱都记不住，笨人类。',
+  '记了记了，本喵勉为其难帮你收着。',
+  '今天的钱袋还好吗？别问，问就是关心。',
+  '别看我，我才不看你的账本……偷瞄一眼。',
+  '小鱼干又多了，这是你应得的，别骄傲。'
+];
+
+// 记账成功的随机夸夸（傲娇版）
+var SAVE_QUIPS = [
+  '记好啦 ✓ 饼饼勉为其难帮你存着喵',
+  '记上了记上了。哼，也不看看谁这么厉害',
+  '已入账 ✓ 本喵的账本可不是谁都能碰的'
+];
 
 // ---------- 分类查询工具 ----------
 function catsOf(data, type) {
@@ -301,6 +377,10 @@ function showPage(pageId) {
     t.classList.toggle('active', t.dataset.page === pageId);
   });
   if (pageId === 'page-chart') renderChart();
+  if (pageId === 'page-me') renderMe();
+  // 分类管理是子页面，不显示「记一笔」悬浮按钮，避免界面拥挤
+  var fab = document.getElementById('fabAdd');
+  if (fab) fab.hidden = (pageId === 'page-cat');
 }
 
 (function initTabs() {
@@ -312,18 +392,192 @@ function showPage(pageId) {
   });
 })();
 
-// 「我的」→ 分类管理
+// 分类管理页返回按钮
 (function initCatMgmtEntry() {
-  var item = document.getElementById('itemCatMgmt');
-  if (item) item.addEventListener('click', function () {
-    showPage('page-cat');
-    renderCatMgmt();
-  });
   var back = document.getElementById('btnCatBack');
   if (back) back.addEventListener('click', function () {
     showPage('page-me');
   });
 })();
+
+// ---------- 我的页：游戏化卡片 + 功能列表 ----------
+function renderMe() {
+  var card = document.getElementById('meCard');
+  var list = document.getElementById('meList');
+  if (!card || !list) return;
+  var fish = getFish();
+  var streak = streakDays();
+  var data = loadAll();
+  var hour = new Date().getHours();
+  var greet = hour < 5 ? '夜猫子注意' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
+  var quip = ME_QUIPS[new Date().getDate() % ME_QUIPS.length];
+  var budget = getBudget();
+  card.innerHTML =
+    '<div class="me-top">' +
+      '<div class="me-avatar" aria-hidden="true">🐱</div>' +
+      '<div class="me-info">' +
+        '<div class="me-hello">' + greet + '，记账人！</div>' +
+        '<div class="me-title">「' + catTitle(fish) + '」</div>' +
+        '<div class="me-quip">' + quip + '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="me-stats">' +
+      '<div class="me-stat"><div class="me-stat-num">🐟 ' + fish + '</div><div class="me-stat-label">小鱼干</div></div>' +
+      '<div class="me-stat"><div class="me-stat-num">🔥 ' + streak + '</div><div class="me-stat-label">连续打卡</div></div>' +
+      '<div class="me-stat"><div class="me-stat-num">📒 ' + data.records.length + '</div><div class="me-stat-label">账目</div></div>' +
+    '</div>';
+  list.innerHTML =
+    '<div class="list-item" id="itemBudget">🎯 每月预算<span class="list-item-note">' + (budget > 0 ? '¥' + fmtMoney(budget) : '未设置') + '</span></div>' +
+    '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
+    '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
+    '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.4</span></div>';
+  wireMeItems();
+}
+
+function wireMeItems() {
+  var itemBudget = document.getElementById('itemBudget');
+  if (itemBudget) itemBudget.addEventListener('click', openBudgetSheet);
+  var itemCat = document.getElementById('itemCatMgmt');
+  if (itemCat) itemCat.addEventListener('click', function () {
+    showPage('page-cat');
+    renderCatMgmt();
+  });
+  var itemBackup = document.getElementById('itemBackup');
+  if (itemBackup) itemBackup.addEventListener('click', openBackupSheet);
+  var itemAbout = document.getElementById('itemAbout');
+  if (itemAbout) itemAbout.addEventListener('click', openAboutSheet);
+}
+
+// ---------- 小弹窗通用开关 ----------
+function openSimple(sheetId, maskId) {
+  var sheet = document.getElementById(sheetId);
+  var mask = document.getElementById(maskId);
+  if (!sheet) return;
+  sheet.classList.add('open');
+  if (mask) mask.classList.add('open');
+  sheet.setAttribute('aria-hidden', 'false');
+}
+
+function closeSimple(sheetId, maskId) {
+  var sheet = document.getElementById(sheetId);
+  var mask = document.getElementById(maskId);
+  if (sheet) {
+    sheet.classList.remove('open');
+    sheet.setAttribute('aria-hidden', 'true');
+  }
+  if (mask) mask.classList.remove('open');
+  if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+}
+
+// ---------- 每月预算 ----------
+function openBudgetSheet() {
+  var b = getBudget();
+  var input = document.getElementById('inputBudget');
+  if (input) input.value = b > 0 ? String(b) : '';
+  openSimple('budgetSheet', 'budgetMask');
+}
+
+(function initBudgetSheet() {
+  var mask = document.getElementById('budgetMask');
+  var cancel = document.getElementById('btnBudgetCancel');
+  var save = document.getElementById('btnBudgetSave');
+  var input = document.getElementById('inputBudget');
+  if (mask) mask.addEventListener('click', function () { closeSimple('budgetSheet', 'budgetMask'); });
+  if (cancel) cancel.addEventListener('click', function () { closeSimple('budgetSheet', 'budgetMask'); });
+  if (save) save.addEventListener('click', function () {
+    var v = parseFloat(input.value);
+    if (isNaN(v) || v < 0) v = 0;
+    if (v > 0) {
+      localStorage.setItem(BUDGET_KEY, String(v));
+      showToast('预算设好啦，饼饼盯着你喵 🎯');
+    } else {
+      localStorage.removeItem(BUDGET_KEY);
+      showToast('已清除预算');
+    }
+    closeSimple('budgetSheet', 'budgetMask');
+    renderFlow();
+    renderMe();
+  });
+})();
+
+// ---------- 数据备份与恢复 ----------
+function openBackupSheet() { openSimple('backupSheet', 'backupMask'); }
+
+function exportBackup() {
+  var data = loadLedger(); // 只导出真实账本，演示数据不掺和
+  var payload = { app: 'bingji', version: 2, exportedAt: new Date().toISOString(), ledger: data };
+  var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+  var url = URL.createObjectURL(blob);
+  var a = document.createElement('a');
+  var d = new Date();
+  a.href = url;
+  a.download = '饼饼记备份_' + d.getFullYear() + pad2(d.getMonth() + 1) + pad2(d.getDate()) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  showToast('备份已导出 ✓ 好好保存喵');
+}
+
+function importBackup() {
+  var input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json,application/json';
+  input.addEventListener('change', function () {
+    var file = input.files && input.files[0];
+    if (!file) return;
+    var reader = new FileReader();
+    reader.onload = function () {
+      var parsed = null;
+      try { parsed = JSON.parse(String(reader.result)); } catch (e) { parsed = null; }
+      var ledger = parsed && parsed.ledger ? parsed.ledger : parsed;
+      if (!ledger || !Array.isArray(ledger.records)) {
+        showToast('这个文件不像饼饼记的备份……');
+        return;
+      }
+      if (!confirm('导入会覆盖当前账本（备份里有 ' + ledger.records.length + ' 条记录）。确定吗？')) return;
+      saveLedger(parseLedger(JSON.stringify(ledger)));
+      closeSimple('backupSheet', 'backupMask');
+      renderFlow();
+      renderMe();
+      showToast('导入成功 ✓ 欢迎回来喵');
+    };
+    reader.readAsText(file);
+  });
+  input.click();
+}
+
+(function initBackupSheet() {
+  var mask = document.getElementById('backupMask');
+  var close = document.getElementById('btnBackupClose');
+  var exp = document.getElementById('btnExport');
+  var imp = document.getElementById('btnImport');
+  if (mask) mask.addEventListener('click', function () { closeSimple('backupSheet', 'backupMask'); });
+  if (close) close.addEventListener('click', function () { closeSimple('backupSheet', 'backupMask'); });
+  if (exp) exp.addEventListener('click', exportBackup);
+  if (imp) imp.addEventListener('click', importBackup);
+})();
+
+// ---------- 关于 ----------
+function openAboutSheet() { openSimple('aboutSheet', 'aboutMask'); }
+
+(function initAboutSheet() {
+  var mask = document.getElementById('aboutMask');
+  var close = document.getElementById('btnAboutClose');
+  if (mask) mask.addEventListener('click', function () { closeSimple('aboutSheet', 'aboutMask'); });
+  if (close) close.addEventListener('click', function () { closeSimple('aboutSheet', 'aboutMask'); });
+})();
+
+// ---------- 记账即时反馈：小鱼干飞起来 ----------
+function flyFishReward(text) {
+  var app = document.querySelector('.app');
+  if (!app) return;
+  var el = document.createElement('div');
+  el.className = 'fish-fly';
+  el.textContent = text;
+  app.appendChild(el);
+  setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
+}
 
 // ---------- 演示数据开关 ----------
 function syncDemoUI() {
@@ -379,6 +633,27 @@ function renderFlow() {
         '<div class="sum-item"><div class="sum-label">本月结余</div><div class="sum-value">¥' + fmtMoney(mInc - mExp) + '</div></div>';
     } else {
       summaryEl.hidden = true;
+    }
+  }
+
+  // 预算进度条
+  var budgetCard = document.getElementById('budgetCard');
+  if (budgetCard) {
+    var budget = getBudget();
+    if (budget > 0 && data.records.length > 0) {
+      budgetCard.hidden = false;
+      var pct = Math.min(100, Math.round(mExp / budget * 100));
+      var over = mExp > budget;
+      budgetCard.innerHTML =
+        '<div class="budget-head"><span>🎯 本月预算 ¥' + fmtMoney(budget) + '</span>' +
+        '<span class="' + (over ? 'budget-over' : 'budget-left') + '">' +
+        (over ? '超支 ¥' + fmtMoney(mExp - budget) : '还剩 ¥' + fmtMoney(budget - mExp)) + '</span></div>' +
+        '<div class="budget-track"><div class="budget-fill' + (over ? ' over' : '') + '" style="width:' + pct + '%"></div></div>' +
+        '<div class="budget-tip">' + (over
+          ? '哼，超支了哦！接下来吃猫粮省钱吧（才不借你钱）'
+          : '稳稳的，饼饼满意喵。已经用了 ' + pct + '%') + '</div>';
+    } else {
+      budgetCard.hidden = true;
     }
   }
 
@@ -477,6 +752,21 @@ function openSheet(record) {
     sheetState.currentType = 'expense';
     sheetState.selectedTopId = null;
     sheetState.selectedSubId = null;
+    // 智能预选：上次用的分类直接帮你选好
+    var lastCatId = localStorage.getItem(LASTCAT_KEY);
+    if (lastCatId) {
+      var d0 = loadAll();
+      var lc = catById(d0, lastCatId);
+      if (lc) {
+        sheetState.currentType = lc.type;
+        if (lc.parentId) {
+          sheetState.selectedTopId = lc.parentId;
+          sheetState.selectedSubId = lc.id;
+        } else {
+          sheetState.selectedTopId = lc.id;
+        }
+      }
+    }
     document.getElementById('inputAmount').value = '';
     document.getElementById('inputDate').value = todayStr();
     document.getElementById('inputNote').value = '';
@@ -587,6 +877,7 @@ function renderSheetCats() {
       return;
     }
     var categoryId = sheetState.selectedSubId || sheetState.selectedTopId;
+    localStorage.setItem(LASTCAT_KEY, categoryId);
     var data = loadAll();
     if (sheetState.editingId) {
       data.records.forEach(function (r) {
@@ -608,7 +899,15 @@ function renderSheetCats() {
         date: inputDate.value || todayStr(),
         note: inputNote.value.trim()
       });
-      showToast('已记一笔 ✓');
+      // 即时反馈：+1 小鱼干 + 连续打卡 + 傲娇夸夸
+      var reward = grantReward();
+      showToast(SAVE_QUIPS[Math.floor(Math.random() * SAVE_QUIPS.length)]);
+      flyFishReward('+1 🐟');
+      if (reward.streak === 3 || reward.streak === 7 || reward.streak === 14 || reward.streak === 30 || reward.streak === 100) {
+        setTimeout(function () {
+          showToast('🔥 连续打卡 ' + reward.streak + ' 天！饼饼才不是被你感动的');
+        }, 2000);
+      }
     }
     saveAll(data);
     closeSheet();
@@ -1022,9 +1321,53 @@ renderFlow();
   } else if (hash === '#cat') {
     showPage('page-cat');
     renderCatMgmt();
+  } else if (hash === '#me' || hash === '#account') {
+    showPage(hash === '#me' ? 'page-me' : 'page-account');
   } else if (hash === '#light' || hash === '#dark') {
     localStorage.setItem(THEME_KEY, hash.slice(1));
     applyTheme();
+  } else if (hash === '#smoke') {
+    // 冒烟测试：模拟记一笔 → 奖励 → 我的页链路，结果写入 DOM 供 --dump-dom 检查
+    try {
+      var sd = loadLedger();
+      sd.records.push({
+        id: 'smoke-' + Date.now(),
+        type: 'expense',
+        amount: 9.9,
+        categoryId: 'c_food_takeout',
+        date: todayStr(),
+        note: '冒烟测试'
+      });
+      saveLedger(sd);
+      var rw = grantReward();
+      showPage('page-me');
+      var fishOk = getFish() === rw.fish && rw.fish >= 1;
+      var streakOk = streakDays() === rw.streak && rw.streak >= 1;
+      var meHtml = document.getElementById('meCard') ? document.getElementById('meCard').innerHTML : '';
+      var renderOk = meHtml.indexOf('🐟 ' + rw.fish) !== -1 && meHtml.indexOf('📒 ' + sd.records.length) !== -1;
+      var lastCatOk = localStorage.getItem(LASTCAT_KEY) === null; // 未记账时不应预选写入
+      var div = document.createElement('div');
+      div.id = 'smokeResult';
+      div.textContent = 'SMOKE fish=' + rw.fish + ' fishOk=' + fishOk + ' streak=' + rw.streak + ' streakOk=' + streakOk + ' renderOk=' + renderOk + ' records=' + sd.records.length;
+      document.body.appendChild(div);
+    } catch (err) {
+      var div2 = document.createElement('div');
+      div2.id = 'smokeResult';
+      div2.textContent = 'SMOKE ERROR ' + err.message;
+      document.body.appendChild(div2);
+    }
+  } else if (hash === '#budget') {
+    openBudgetSheet();
+  } else if (hash === '#backup') {
+    openBackupSheet();
+  } else if (hash === '#about') {
+    openAboutSheet();
+  } else if (hash === '#flowbudget') {
+    // 测试钩子：演示数据 + 预设预算 3000，看预算进度条
+    localStorage.setItem(BUDGET_KEY, '3000');
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-flow');
+    renderFlow();
   } else if (hash === '#chart' || hash === '#chartdemo') {
     if (hash === '#chartdemo' && !demoOn()) {
       localStorage.setItem(DEMO_KEY, '1');

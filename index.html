@@ -40,11 +40,12 @@
       <!-- 流水 -->
       <section class="page active" id="page-flow">
         <div class="month-summary" id="flowSummary" hidden></div>
+        <div class="budget-card" id="budgetCard" hidden></div>
         <div id="flowList"></div>
         <div class="empty-state" id="flowEmpty">
           <div class="empty-icon" aria-hidden="true">📒</div>
           <p class="empty-title">还没有账目</p>
-          <p class="empty-hint">点右下角的「记一笔」，开始记录今天的花销</p>
+          <p class="empty-hint">哼，才不是催你记账……不过点右下角「＋」，饼饼会帮你把每一笔都记好喵 🐾</p>
         </div>
       </section>
 
@@ -59,20 +60,38 @@
 
       <!-- 图表 -->
       <section class="page" id="page-chart">
-        <div class="empty-state">
+        <div class="empty-state" id="chartEmpty">
           <div class="empty-icon" aria-hidden="true">📊</div>
           <p class="empty-title">还没有数据</p>
-          <p class="empty-hint">记了几笔之后，这里会出现收支统计（M4 上线）</p>
+          <p class="empty-hint">现在还空空如也……记几笔再来，饼饼给你画好看的图喵</p>
+        </div>
+        <div id="chartBody" hidden>
+          <div class="chart-card">
+            <div class="chart-card-title">本月支出构成</div>
+            <div class="donut-wrap">
+              <svg class="donut" id="donutSvg" viewBox="0 0 42 42" aria-label="支出构成环形图"></svg>
+              <div class="donut-center">
+                <span class="donut-label">本月支出</span>
+                <span class="donut-total" id="donutTotal">¥0.00</span>
+              </div>
+            </div>
+            <div class="donut-legend" id="donutLegend"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-card-title">近 6 个月收支</div>
+            <div class="trend" id="trendChart"></div>
+            <div class="trend-key">
+              <span class="key-expense">支出</span>
+              <span class="key-income">收入</span>
+            </div>
+          </div>
         </div>
       </section>
 
       <!-- 我的 -->
       <section class="page" id="page-me">
-        <div class="list-card">
-          <div class="list-item" id="itemCatMgmt">分类管理<span class="list-item-note">大类 / 小类</span></div>
-          <div class="list-item">数据备份与恢复<span class="list-item-note">M5</span></div>
-          <div class="list-item">关于饼饼记<span class="list-item-note">v0.3</span></div>
-        </div>
+        <div class="me-card" id="meCard"></div>
+        <div class="list-card" id="meList"></div>
       </section>
 
       <!-- 分类管理（子页面，从"我的"进入） -->
@@ -149,18 +168,65 @@
     <!-- 底部导航 -->
     <nav class="tabbar" aria-label="主导航">
       <button class="tab active" data-page="page-flow">
-        <span class="tab-icon" aria-hidden="true">≡</span><span class="tab-label">流水</span>
+        <span class="tab-icon" aria-hidden="true">📒</span><span class="tab-label">流水</span>
       </button>
       <button class="tab" data-page="page-account">
-        <span class="tab-icon" aria-hidden="true">◫</span><span class="tab-label">账户</span>
+        <span class="tab-icon" aria-hidden="true">💳</span><span class="tab-label">账户</span>
       </button>
       <button class="tab" data-page="page-chart">
-        <span class="tab-icon" aria-hidden="true">◔</span><span class="tab-label">图表</span>
+        <span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">图表</span>
       </button>
       <button class="tab" data-page="page-me">
-        <span class="tab-icon" aria-hidden="true">☺</span><span class="tab-label">我的</span>
+        <span class="tab-icon" aria-hidden="true">😺</span><span class="tab-label">我的</span>
       </button>
     </nav>
+
+    <!-- 预算 半屏表单 -->
+    <div class="sheet-mask" id="budgetMask"></div>
+    <section class="sheet" id="budgetSheet" aria-label="每月预算" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnBudgetCancel" type="button">取消</button>
+        <div class="sheet-title-mini">每月预算</div>
+        <button class="sheet-save" id="btnBudgetSave" type="button">保存</button>
+      </div>
+      <div class="sheet-amount">
+        <span class="amount-sign">¥</span>
+        <input type="number" inputmode="decimal" id="inputBudget" placeholder="0" min="0" step="1" aria-label="预算金额">
+      </div>
+      <p class="budget-hint">每个月花销不超过这个数，饼饼会盯着你的喵。填 0 保存 = 清除预算。</p>
+    </section>
+
+    <!-- 备份 半屏表单 -->
+    <div class="sheet-mask" id="backupMask"></div>
+    <section class="sheet" id="backupSheet" aria-label="数据备份与恢复" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnBackupClose" type="button">关闭</button>
+        <div class="sheet-title-mini">数据备份与恢复</div>
+        <span class="sheet-head-spacer"></span>
+      </div>
+      <div class="backup-body">
+        <button class="backup-btn" id="btnExport" type="button">⬇️ 导出备份<small>把当前账本存成文件，换设备或防丢失</small></button>
+        <button class="backup-btn" id="btnImport" type="button">⬆️ 导入备份<small>从备份文件恢复账本（会覆盖当前数据）</small></button>
+        <p class="backup-note">🔒 数据只存在你自己的浏览器里，饼饼记不联网、不上传。</p>
+      </div>
+    </section>
+
+    <!-- 关于 半屏表单 -->
+    <div class="sheet-mask" id="aboutMask"></div>
+    <section class="sheet" id="aboutSheet" aria-label="关于饼饼记" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnAboutClose" type="button">关闭</button>
+        <div class="sheet-title-mini">关于饼饼记</div>
+        <span class="sheet-head-spacer"></span>
+      </div>
+      <div class="about-body">
+        <div class="about-logo" aria-hidden="true">🐱</div>
+        <div class="about-name">饼饼记 <span class="about-ver">v0.4</span></div>
+        <p class="about-text">一只傲娇三花猫开的记账小铺。她嘴上说「才不想帮你记账」，却把你的每一笔都记得清清楚楚。</p>
+        <p class="about-text">🔒 账目只保存在本机浏览器里，不上传任何服务器。换设备前记得用「导出备份」。</p>
+        <p class="about-text about-credit">伙伴：狸花猫（敬请期待）· 素材慢慢画，功能慢慢加</p>
+      </div>
+    </section>
 
     <!-- 轻提示 -->
     <div class="toast" id="toast" role="status"></div>
