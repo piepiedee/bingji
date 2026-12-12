@@ -21,10 +21,11 @@ AI 沟通 persona：可爱猫咪语气（偶尔带"喵"和 🐱），但专业�
 5. 改完代码后，主动帮用户预览：自己确认/启动本地服务器（如 `python -m http.server`），并用应用内浏览器打开或强制刷新页面展示当前结果，不要让用户手动开 cmd 再开浏览器。
 6. 预览时始终用手机视图：打开 `preview.html`（2026-12-12 已简化：无手机壳，纯 390×844 内容区居中），不要用宽屏桌面视图直接展示 index.html。记账 App 本身就是手机优先设计，更要按手机屏幕来验收。
 7. 上菜前先自检（sanity check）：给用户展示预览之前，必须先做简单检查——用 `node --check` 验证 JS 语法、用 curl 确认服务器提供的确实是最新修改的文件（不是旧缓存或错误目录）、抽查改动点已生效。**并且必须用无头 Edge 截图并亲自查看图片**（不能只做代码级检查）。
-   - **本机截图专用命令**（2026-12-12 实测：本机 Edge 无头模式有最小窗口宽度限制，`--window-size=390,844` 不生效，视口会变成 476 宽导致截图被裁；必须用下面的大窗口命令 + 裁剪）：
-     1. 截图：`"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --window-size=585,1266 --screenshot=<项目绝对路径>/screenshots/<名字>_full_<日期>.png http://localhost:<端口>/preview.html`（必须用绝对路径；本地服务器必须**从项目目录 `D:\d_other\bingji` 启动**，端口 8010，若被旧服务占用则换 8011，预览和截图用同一端口）
-     2. 裁剪：用 run_python + Pillow 从全图中裁出内容区（视口 563×1140 CSS @1.5 倍 = 845×1710 物理像素，位于全图 878×1899 的左上角；内容区 390×844 CSS 在视口内居中，裁剪框 = 左 (563-390)/2×1.5≈130、上 (1140-844)/2×1.5=222、宽 585、高 1266），裁完覆盖保存为 `<名字>_<日期>.png` 并删除 `_full_` 临时图
-     3. 用 view_images 亲眼确认渲染效果（内容区完整、无裁切、改动点可见）
+   - **本机截图首选命令**（2026-12-13 实测：直接截 index.html，430×932 窗口生效，输出 645×1398 完整手机视图，无需裁剪）：
+     1. 截图：`"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --window-size=430,932 --user-data-dir=<绝对路径临时目录> --screenshot=<项目绝对路径>/screenshots/<名字>.png "file:///D:/d_other/bingji/index.html#<钩子>"`（user-data-dir 必须绝对路径且逐个跑，同一 profile 并发会锁；临时目录记得删或加 .gitignore）
+     2. 用 view_images 亲眼确认渲染效果（内容区完整、无裁切、改动点可见）
+     3. 冒烟测试：`--dump-dom` 配 `#smoke` 钩子，grep `SMOKE` 检查结果
+     - **备选**（旧法，仅当需要截 preview.html 大窗口时用）：`--window-size=585,1266` 截 preview.html 全图 + run_python/Pillow 裁出 390×844 内容区（裁剪框：左≈130、上=222、宽 585、高 1266），裁完删 `_full_` 临时图
    - 截图统一存到项目 `screenshots/` 文件夹（已加入 .gitignore，不进 Git），**保留 3 天，超过 3 天的旧截图要删除**。确认无误后再展示，不要让用户当"试吃员"发现菜没熟。
 8. 任何可能触发系统弹窗/授权/登录窗口的命令（如 git 首次登录、GitHub 授权、防火墙、UAC 提示），执行前必须先告知用户：会出现什么窗口、是什么意思、需要点什么。严禁让用户在不知情的情况下"盲点授权"。
 9. 每完成一个功能/里程碑后，主动更新 `PROJECT_HANDOFF.md`：写入当前状态、关键决定、以及"💡 建议"区（主动提议改进点供用户决定）。更新后提醒用户提交，保持交接文档始终最新。
