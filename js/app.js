@@ -300,6 +300,7 @@ function showPage(pageId) {
   tabs.forEach(function (t) {
     t.classList.toggle('active', t.dataset.page === pageId);
   });
+  if (pageId === 'page-chart') renderChart();
 }
 
 (function initTabs() {
@@ -893,6 +894,118 @@ function renderIconGrid() {
   });
 })();
 
+// ---------- M4 图表 ----------
+var CHART_COLORS = ['#F5A623', '#E8834A', '#C9453A', '#8A6DBA', '#4A90D9', '#3A9A5C', '#D9A6C9', '#9C948A'];
+
+// 账目日期 'YYYY-MM-DD' → 月份 'YYYY-MM'
+function monthKeyOf(dateStr) { return dateStr.slice(0, 7); }
+
+function renderChart() {
+  var data = loadAll();
+  var empty = document.getElementById('chartEmpty');
+  var body = document.getElementById('chartBody');
+  if (!empty || !body) return;
+  if (!data.records.length) {
+    empty.hidden = false;
+    body.hidden = true;
+    return;
+  }
+  empty.hidden = true;
+  body.hidden = false;
+
+  var now = new Date();
+  var pad = function (n) { return String(n).padStart(2, '0'); };
+  var thisMonth = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+
+  // --- 本月支出构成（小类归到大类）---
+  var byCat = {};
+  var totalExp = 0;
+  data.records.forEach(function (r) {
+    if (r.type !== 'expense' || monthKeyOf(r.date) !== thisMonth) return;
+    var c = catById(data, r.categoryId);
+    var name = '其他';
+    if (c) {
+      if (c.parentId) {
+        var p = catById(data, c.parentId);
+        name = p ? p.name : c.name;
+      } else {
+        name = c.name;
+      }
+    }
+    byCat[name] = (byCat[name] || 0) + r.amount;
+    totalExp += r.amount;
+  });
+
+  var items = Object.keys(byCat).map(function (k) { return { name: k, amount: byCat[k] }; });
+  items.sort(function (a, b) { return b.amount - a.amount; });
+
+  var totalEl = document.getElementById('donutTotal');
+  if (totalEl) totalEl.textContent = '¥' + fmtMoney(totalExp);
+
+  // 环形图：r=15.9155 时周长正好 100，dasharray 直接用百分比
+  var svg = document.getElementById('donutSvg');
+  if (svg) {
+    var segs = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="5.5"></circle>';
+    var cum = 0;
+    items.forEach(function (it, i) {
+      var pct = totalExp > 0 ? it.amount / totalExp * 100 : 0;
+      if (pct <= 0) return;
+      segs += '<circle cx="21" cy="21" r="15.9155" fill="none"'
+            + ' stroke="' + CHART_COLORS[i % CHART_COLORS.length] + '" stroke-width="5.5"'
+            + ' stroke-dasharray="' + pct.toFixed(2) + ' ' + (100 - pct).toFixed(2) + '"'
+            + ' stroke-dashoffset="' + (25 - cum).toFixed(2) + '"></circle>';
+      cum += pct;
+    });
+    svg.innerHTML = segs;
+  }
+
+  var legend = document.getElementById('donutLegend');
+  if (legend) {
+    legend.innerHTML = items.map(function (it, i) {
+      var pct = totalExp > 0 ? (it.amount / totalExp * 100) : 0;
+      return '<div class="legend-row">'
+           + '<span class="legend-dot" style="background:' + CHART_COLORS[i % CHART_COLORS.length] + '"></span>'
+           + '<span class="legend-name">' + it.name + '</span>'
+           + '<span class="legend-pct">' + pct.toFixed(1) + '%</span>'
+           + '<span class="legend-amt">¥' + fmtMoney(it.amount) + '</span>'
+           + '</div>';
+    }).join('');
+  }
+
+  // --- 近 6 个月收支柱状 ---
+  var months = [];
+  for (var i = 5; i >= 0; i--) {
+    var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+    months.push({ key: d.getFullYear() + '-' + pad(d.getMonth() + 1), label: (d.getMonth() + 1) + '月', exp: 0, inc: 0 });
+  }
+  data.records.forEach(function (r) {
+    var k = monthKeyOf(r.date);
+    months.forEach(function (m) {
+      if (m.key !== k) return;
+      if (r.type === 'expense') m.exp += r.amount; else m.inc += r.amount;
+    });
+  });
+  var maxVal = 1;
+  months.forEach(function (m) {
+    if (m.exp > maxVal) maxVal = m.exp;
+    if (m.inc > maxVal) maxVal = m.inc;
+  });
+  var trend = document.getElementById('trendChart');
+  if (trend) {
+    trend.innerHTML = months.map(function (m) {
+      var hExp = Math.max(2, Math.round(m.exp / maxVal * 80));
+      var hInc = Math.max(2, Math.round(m.inc / maxVal * 80));
+      return '<div class="trend-col">'
+           + '<div class="trend-bars">'
+           + '<div class="bar bar-exp" style="height:' + hExp + 'px" title="支出 ¥' + fmtMoney(m.exp) + '"></div>'
+           + '<div class="bar bar-inc" style="height:' + hInc + 'px" title="收入 ¥' + fmtMoney(m.inc) + '"></div>'
+           + '</div>'
+           + '<div class="trend-label">' + m.label + '</div>'
+           + '</div>';
+    }).join('');
+  }
+}
+
 // ---------- 首次渲染 + 测试钩子 ----------
 renderFlow();
 
@@ -912,5 +1025,13 @@ renderFlow();
   } else if (hash === '#light' || hash === '#dark') {
     localStorage.setItem(THEME_KEY, hash.slice(1));
     applyTheme();
+  } else if (hash === '#chart' || hash === '#chartdemo') {
+    if (hash === '#chartdemo' && !demoOn()) {
+      localStorage.setItem(DEMO_KEY, '1');
+      syncDemoUI();
+      renderFlow();
+    }
+    showPage('page-chart');
+    renderChart();
   }
 })();
