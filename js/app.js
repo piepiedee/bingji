@@ -1,28 +1,239 @@
-// 简记 · 主脚本（M1：标签切换 + 轻提示）
+// 饼饼记 · 主脚本（M2.5 + M3：分类自定义 + 流水列表 + 演示数据）
 
-// 顶部月份标签：显示当前月份
-(function initMonth() {
+// ---------- 账本数据结构 v2 ----------
+// localStorage key:
+//   bingji_ledger      用户真实账本
+//   bingji_demo_ledger 演示账本（独立存放，互不干扰）
+//   bingji_demo        演示模式开关（'1' = 开）
+// 结构：{ version: 2, categories: [...], records: [...] }
+//   category: { id, name, icon, parentId(null=大类), type('expense'|'income'), order }
+//   record:   { id, type, amount, categoryId, date('YYYY-MM-DD'), note }
+
+var LEDGER_KEY = 'bingji_ledger';
+var DEMO_KEY = 'bingji_demo';
+var DEMO_LEDGER_KEY = 'bingji_demo_ledger';
+
+// ---------- 默认分类表 ----------
+function defaultCategories() {
+  var list = [
+    { id: 'c_food', name: '餐饮', icon: '🍜', parentId: null, type: 'expense', order: 10 },
+    { id: 'c_food_takeout', name: '外卖', icon: '🛵', parentId: 'c_food', type: 'expense', order: 11 },
+    { id: 'c_food_group', name: '聚餐', icon: '🍲', parentId: 'c_food', type: 'expense', order: 12 },
+    { id: 'c_food_coffee', name: '零食咖啡', icon: '☕', parentId: 'c_food', type: 'expense', order: 13 },
+    { id: 'c_transport', name: '交通', icon: '🚌', parentId: null, type: 'expense', order: 20 },
+    { id: 'c_shopping', name: '购物', icon: '🛍️', parentId: null, type: 'expense', order: 30 },
+    { id: 'c_housing', name: '居住', icon: '🏠', parentId: null, type: 'expense', order: 40 },
+    { id: 'c_fun', name: '娱乐', icon: '🎮', parentId: null, type: 'expense', order: 50 },
+    { id: 'c_medical', name: '医疗', icon: '💊', parentId: null, type: 'expense', order: 60 },
+    { id: 'c_other_e', name: '其他', icon: '🧸', parentId: null, type: 'expense', order: 70 },
+    { id: 'c_salary', name: '工资', icon: '💰', parentId: null, type: 'income', order: 10 },
+    { id: 'c_bonus', name: '奖金', icon: '🎁', parentId: null, type: 'income', order: 20 },
+    { id: 'c_other_i', name: '其他', icon: '🧧', parentId: null, type: 'income', order: 30 }
+  ];
+  return list;
+}
+
+function emptyLedger() {
+  return { version: 2, categories: defaultCategories(), records: [] };
+}
+
+// v1 → v2 迁移：老账目存的是分类英文名 key，按名字匹配到新分类表
+var V1_NAME_MAP = {
+  food: '餐饮', transport: '交通', shopping: '购物', housing: '居住',
+  fun: '娱乐', medical: '医疗', other: '其他', salary: '工资', bonus: '奖金'
+};
+
+function migrateV1toV2(data) {
+  if (!Array.isArray(data.categories) || data.categories.length === 0) {
+    data.categories = defaultCategories();
+  }
+  data.version = 2;
+  (data.records || []).forEach(function (r) {
+    if (r.categoryId) return; // 已经是 v2
+    var name = V1_NAME_MAP[r.category] || r.category || '其他';
+    var match = null;
+    data.categories.forEach(function (c) {
+      if (c.type === r.type && c.name === name && !match) match = c;
+    });
+    if (!match) {
+      data.categories.forEach(function (c) {
+        if (c.type === r.type && c.name === '其他' && !c.parentId && !match) match = c;
+      });
+    }
+    r.categoryId = match ? match.id : 'c_other_e';
+    delete r.category;
+  });
+  return data;
+}
+
+function parseLedger(raw) {
+  try {
+    var data = JSON.parse(raw);
+    if (!data || typeof data !== 'object') return emptyLedger();
+    if (!Array.isArray(data.records)) data.records = [];
+    if (!Array.isArray(data.categories)) data.categories = defaultCategories();
+    if (typeof data.version !== 'number') data.version = 2;
+    if (data.version < 2) data = migrateV1toV2(data);
+    return data;
+  } catch (e) {
+    return emptyLedger();
+  }
+}
+
+function loadLedger() {
+  var raw = localStorage.getItem(LEDGER_KEY);
+  if (!raw) return emptyLedger();
+  return parseLedger(raw);
+}
+
+function saveLedger(data) {
+  localStorage.setItem(LEDGER_KEY, JSON.stringify(data));
+}
+
+// ---------- 演示数据 ----------
+function demoOn() {
+  return localStorage.getItem(DEMO_KEY) === '1';
+}
+
+function pad2(n) { return (n < 10 ? '0' : '') + n; }
+
+function dateStr(d) {
+  return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate());
+}
+
+function todayStr() { return dateStr(new Date()); }
+
+function buildDemoLedger() {
+  var cats = defaultCategories();
+  var records = [];
   var now = new Date();
-  var el = document.getElementById('monthLabel');
-  if (el) el.textContent = (now.getMonth() + 1) + '月';
-})();
-
-// 底部导航切换
-(function initTabs() {
-  var tabs = document.querySelectorAll('.tab');
-  tabs.forEach(function (tab) {
-    tab.addEventListener('click', function () {
-      tabs.forEach(function (t) { t.classList.remove('active'); });
-      tab.classList.add('active');
-      var pages = document.querySelectorAll('.page');
-      pages.forEach(function (p) { p.classList.remove('active'); });
-      var target = document.getElementById(tab.dataset.page);
-      if (target) target.classList.add('active');
+  var y = now.getFullYear(), m = now.getMonth();
+  function d(offsetDays) {
+    var t = new Date(y, m, 1);
+    t.setDate(t.getDate() + offsetDays);
+    return dateStr(t);
+  }
+  var samples = [
+    // [分类id, 金额, 距今天数, 备注]
+    ['c_food_takeout', 28.5, 0, '示例：黄焖鸡米饭'],
+    ['c_food_coffee', 15, 0, '示例：生椰拿铁'],
+    ['c_transport', 6, 0, '示例：地铁'],
+    ['c_shopping', 129, 1, '示例：双十一囤纸巾'],
+    ['c_food_group', 168, 2, '示例：和朋友吃火锅'],
+    ['c_fun', 68, 3, '示例：电影票'],
+    ['c_food_takeout', 32, 4, '示例：麻辣烫'],
+    ['c_medical', 45.8, 5, '示例：感冒药'],
+    ['c_salary', 12000, 5, '示例：12月工资'],
+    ['c_housing', 2600, 6, '示例：房租（演示）'],
+    ['c_food_coffee', 32, 7, '示例：蛋糕'],
+    ['c_transport', 38.5, 8, '示例：打车回家'],
+    ['c_shopping', 89.9, 9, '示例：洗衣液'],
+    ['c_food_takeout', 25, 10, '示例：早餐'],
+    ['c_bonus', 2000, 11, '示例：项目奖金'],
+    ['c_fun', 30, 12, '示例：游戏'],
+    ['c_food_group', 96, 14, '示例：日料'],
+    ['c_other_e', 50, 15, '示例：给猫买零食'],
+    ['c_food_takeout', 22, 17, '示例：轻食'],
+    ['c_transport', 6, 18, '示例：公交'],
+    ['c_shopping', 259, 20, '示例：新围巾'],
+    ['c_food_coffee', 18, 22, '示例：奶茶'],
+    ['c_medical', 120, 25, '示例：洗牙'],
+    ['c_salary', 12000, -8, '示例：11月工资'],
+    ['c_housing', 2600, -7, '示例：房租（演示）'],
+    ['c_food_group', 210, -5, '示例：生日聚餐'],
+    ['c_shopping', 76, -3, '示例：拖鞋']
+  ];
+  samples.forEach(function (s, i) {
+    records.push({
+      id: 'demo-' + i,
+      type: (s[0] === 'c_salary' || s[0] === 'c_bonus') ? 'income' : 'expense',
+      amount: s[1],
+      categoryId: s[0],
+      date: d(s[2]),
+      note: s[3]
     });
   });
+  return { version: 2, categories: cats, records: records };
+}
+
+function loadDemoLedger() {
+  var raw = localStorage.getItem(DEMO_LEDGER_KEY);
+  if (!raw) {
+    var demo = buildDemoLedger();
+    localStorage.setItem(DEMO_LEDGER_KEY, JSON.stringify(demo));
+    return demo;
+  }
+  return parseLedger(raw);
+}
+
+function saveDemoLedger(data) {
+  localStorage.setItem(DEMO_LEDGER_KEY, JSON.stringify(data));
+}
+
+// 统一读写入口：演示模式开 = 读写演示账本，关 = 读写真实账本
+function loadAll() {
+  return demoOn() ? loadDemoLedger() : loadLedger();
+}
+
+function saveAll(data) {
+  if (demoOn()) saveDemoLedger(data);
+  else saveLedger(data);
+}
+
+// ---------- 分类查询工具 ----------
+function catsOf(data, type) {
+  return data.categories
+    .filter(function (c) { return c.type === type; })
+    .sort(function (a, b) { return a.order - b.order; });
+}
+
+function topCats(data, type) {
+  return catsOf(data, type).filter(function (c) { return !c.parentId; });
+}
+
+function subsOf(data, parentId) {
+  return data.categories
+    .filter(function (c) { return c.parentId === parentId; })
+    .sort(function (a, b) { return a.order - b.order; });
+}
+
+function catById(data, id) {
+  for (var i = 0; i < data.categories.length; i++) {
+    if (data.categories[i].id === id) return data.categories[i];
+  }
+  return null;
+}
+
+function otherCatId(data, type) {
+  var tops = topCats(data, type);
+  for (var i = 0; i < tops.length; i++) {
+    if (tops[i].name === '其他') return tops[i].id;
+  }
+  return tops.length ? tops[tops.length - 1].id : null;
+}
+
+// 账目显示名：小类显示「大类 · 小类」
+function catLabel(data, record) {
+  var c = catById(data, record.categoryId);
+  if (!c) return '未知分类';
+  if (c.parentId) {
+    var p = catById(data, c.parentId);
+    if (p) return p.name + ' · ' + c.name;
+  }
+  return c.name;
+}
+
+function fmtMoney(n) {
+  return (Math.round(n * 100) / 100).toFixed(2);
+}
+
+// ---------- 顶部月份标签 ----------
+(function initMonth() {
+  var el = document.getElementById('monthLabel');
+  if (el) el.textContent = (new Date().getMonth() + 1) + '月';
 })();
 
-// 轻提示
+// ---------- 轻提示 ----------
 var toastTimer = null;
 function showToast(msg) {
   var toast = document.getElementById('toast');
@@ -35,12 +246,607 @@ function showToast(msg) {
   }, 1800);
 }
 
-// 记一笔按钮（M2 再接真实功能）
-(function initFab() {
-  var fab = document.getElementById('fabAdd');
-  if (fab) {
-    fab.addEventListener('click', function () {
-      showToast('「记一笔」功能 M2 上线，先看看骨架吧');
+// ---------- 页面切换 ----------
+function showPage(pageId) {
+  var pages = document.querySelectorAll('.page');
+  pages.forEach(function (p) { p.classList.remove('active'); });
+  var target = document.getElementById(pageId);
+  if (target) target.classList.add('active');
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function (t) {
+    t.classList.toggle('active', t.dataset.page === pageId);
+  });
+}
+
+(function initTabs() {
+  var tabs = document.querySelectorAll('.tab');
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      showPage(tab.dataset.page);
     });
+  });
+})();
+
+// 「我的」→ 分类管理
+(function initCatMgmtEntry() {
+  var item = document.getElementById('itemCatMgmt');
+  if (item) item.addEventListener('click', function () {
+    showPage('page-cat');
+    renderCatMgmt();
+  });
+  var back = document.getElementById('btnCatBack');
+  if (back) back.addEventListener('click', function () {
+    showPage('page-me');
+  });
+})();
+
+// ---------- 演示数据开关 ----------
+function syncDemoUI() {
+  var btn = document.getElementById('btnDemo');
+  var banner = document.getElementById('demoBanner');
+  var on = demoOn();
+  if (btn) btn.classList.toggle('on', on);
+  if (banner) banner.hidden = !on;
+}
+
+(function initDemoToggle() {
+  var btn = document.getElementById('btnDemo');
+  if (!btn) return;
+  syncDemoUI();
+  btn.addEventListener('click', function () {
+    var on = !demoOn();
+    localStorage.setItem(DEMO_KEY, on ? '1' : '0');
+    syncDemoUI();
+    renderFlow();
+    showToast(on ? '🐭 演示模式已开启' : '已回到你的真实账本');
+  });
+})();
+
+// ---------- 流水列表 ----------
+function renderFlow() {
+  var data = loadAll();
+  var listEl = document.getElementById('flowList');
+  var emptyEl = document.getElementById('flowEmpty');
+  var summaryEl = document.getElementById('flowSummary');
+  if (!listEl) return;
+
+  var records = data.records.slice().sort(function (a, b) {
+    if (a.date === b.date) return (b.id > a.id) ? 1 : -1;
+    return a.date < b.date ? 1 : -1;
+  });
+
+  // 本月汇总
+  var now = new Date();
+  var monthPrefix = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+  var mExp = 0, mInc = 0;
+  data.records.forEach(function (r) {
+    if (r.date.indexOf(monthPrefix) === 0) {
+      if (r.type === 'income') mInc += r.amount;
+      else mExp += r.amount;
+    }
+  });
+  if (summaryEl) {
+    if (data.records.length > 0) {
+      summaryEl.hidden = false;
+      summaryEl.innerHTML =
+        '<div class="sum-item"><div class="sum-label">本月支出</div><div class="sum-value expense">¥' + fmtMoney(mExp) + '</div></div>' +
+        '<div class="sum-item"><div class="sum-label">本月收入</div><div class="sum-value income">¥' + fmtMoney(mInc) + '</div></div>' +
+        '<div class="sum-item"><div class="sum-label">本月结余</div><div class="sum-value">¥' + fmtMoney(mInc - mExp) + '</div></div>';
+    } else {
+      summaryEl.hidden = true;
+    }
+  }
+
+  if (records.length === 0) {
+    listEl.innerHTML = '';
+    if (emptyEl) emptyEl.hidden = false;
+    return;
+  }
+  if (emptyEl) emptyEl.hidden = true;
+
+  // 按日分组
+  var groups = [];
+  var byDate = {};
+  records.forEach(function (r) {
+    if (!byDate[r.date]) {
+      byDate[r.date] = { date: r.date, items: [], exp: 0, inc: 0 };
+      groups.push(byDate[r.date]);
+    }
+    byDate[r.date].items.push(r);
+    if (r.type === 'income') byDate[r.date].inc += r.amount;
+    else byDate[r.date].exp += r.amount;
+  });
+
+  var html = '';
+  groups.forEach(function (g) {
+    var d = new Date(g.date + 'T00:00:00');
+    var week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
+    var label = (d.getMonth() + 1) + '月' + d.getDate() + '日 ' + week;
+    if (g.date === todayStr()) label = '今天 · ' + label;
+    var totalParts = [];
+    if (g.exp > 0) totalParts.push('支出 ¥' + fmtMoney(g.exp));
+    if (g.inc > 0) totalParts.push('收入 ¥' + fmtMoney(g.inc));
+    html += '<div class="day-group"><div class="day-head"><span>' + label + '</span>' +
+            '<span class="day-total">' + totalParts.join(' · ') + '</span></div><div class="rec-card">';
+    g.items.forEach(function (r) {
+      var c = catById(data, r.categoryId);
+      var icon = c ? c.icon : '❓';
+      var sign = r.type === 'income' ? '+' : '-';
+      var cls = r.type === 'income' ? 'income' : 'expense';
+      html += '<button class="rec-row" type="button" data-id="' + r.id + '">' +
+              '<span class="rec-icon">' + icon + '</span>' +
+              '<span class="rec-mid"><span class="rec-cat">' + catLabel(data, r) + '</span>' +
+              (r.note ? '<div class="rec-note">' + escapeHtml(r.note) + '</div>' : '') +
+              '</span>' +
+              '<span class="rec-amount ' + cls + '">' + sign + fmtMoney(r.amount) + '</span>' +
+              '</button>';
+    });
+    html += '</div></div>';
+  });
+  listEl.innerHTML = html;
+
+  // 点击行 → 编辑
+  listEl.querySelectorAll('.rec-row').forEach(function (row) {
+    row.addEventListener('click', function () {
+      openSheetById(row.dataset.id);
+    });
+  });
+}
+
+function escapeHtml(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ---------- 记一笔 半屏表单 ----------
+var sheetState = {
+  editingId: null,
+  currentType: 'expense',
+  selectedTopId: null,
+  selectedSubId: null
+};
+
+function openSheet(record) {
+  var mask = document.getElementById('sheetMask');
+  var sheet = document.getElementById('sheet');
+  if (record) {
+    sheetState.editingId = record.id;
+    sheetState.currentType = record.type;
+    var data = loadAll();
+    var c = catById(data, record.categoryId);
+    if (c && c.parentId) {
+      sheetState.selectedTopId = c.parentId;
+      sheetState.selectedSubId = c.id;
+    } else if (c) {
+      sheetState.selectedTopId = c.id;
+      sheetState.selectedSubId = null;
+    } else {
+      sheetState.selectedTopId = null;
+      sheetState.selectedSubId = null;
+    }
+    document.getElementById('inputAmount').value = record.amount;
+    document.getElementById('inputDate').value = record.date;
+    document.getElementById('inputNote').value = record.note || '';
+  } else {
+    sheetState.editingId = null;
+    sheetState.currentType = 'expense';
+    sheetState.selectedTopId = null;
+    sheetState.selectedSubId = null;
+    document.getElementById('inputAmount').value = '';
+    document.getElementById('inputDate').value = todayStr();
+    document.getElementById('inputNote').value = '';
+  }
+  syncSheetTypeBtns();
+  renderSheetCats();
+  var delBtn = document.getElementById('btnRecDelete');
+  if (delBtn) delBtn.hidden = !record;
+  mask.classList.add('open');
+  sheet.classList.add('open');
+  sheet.setAttribute('aria-hidden', 'false');
+}
+
+function openSheetById(id) {
+  var data = loadAll();
+  for (var i = 0; i < data.records.length; i++) {
+    if (data.records[i].id === id) { openSheet(data.records[i]); return; }
+  }
+}
+
+function closeSheet() {
+  document.getElementById('sheetMask').classList.remove('open');
+  document.getElementById('sheet').classList.remove('open');
+  document.getElementById('sheet').setAttribute('aria-hidden', 'true');
+  if (document.activeElement && document.activeElement.blur) {
+    document.activeElement.blur();
+  }
+}
+
+function syncSheetTypeBtns() {
+  document.querySelectorAll('#sheet .type-btn').forEach(function (btn) {
+    btn.classList.toggle('active', btn.dataset.type === sheetState.currentType);
+  });
+}
+
+function renderSheetCats() {
+  var data = loadAll();
+  var grid = document.getElementById('catGrid');
+  var subRow = document.getElementById('subCatRow');
+  if (!grid) return;
+  grid.innerHTML = '';
+  topCats(data, sheetState.currentType).forEach(function (c) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'cat' + (sheetState.selectedTopId === c.id ? ' selected' : '');
+    b.innerHTML = '<span class="cat-icon">' + c.icon + '</span>' +
+                  '<span class="cat-name">' + c.name + '</span>';
+    b.addEventListener('click', function () {
+      sheetState.selectedTopId = c.id;
+      sheetState.selectedSubId = null;
+      renderSheetCats();
+    });
+    grid.appendChild(b);
+  });
+  // 小类行
+  var subs = sheetState.selectedTopId ? subsOf(data, sheetState.selectedTopId) : [];
+  if (subs.length > 0) {
+    subRow.hidden = false;
+    subRow.innerHTML = '';
+    subs.forEach(function (s) {
+      var chip = document.createElement('button');
+      chip.type = 'button';
+      chip.className = 'subcat-chip' + (sheetState.selectedSubId === s.id ? ' selected' : '');
+      chip.textContent = s.icon + ' ' + s.name;
+      chip.addEventListener('click', function () {
+        sheetState.selectedSubId = (sheetState.selectedSubId === s.id) ? null : s.id;
+        renderSheetCats();
+      });
+      subRow.appendChild(chip);
+    });
+  } else {
+    subRow.hidden = true;
+    subRow.innerHTML = '';
+  }
+}
+
+(function initSheet() {
+  var fab = document.getElementById('fabAdd');
+  var btnCancel = document.getElementById('btnCancel');
+  var btnSave = document.getElementById('btnSave');
+  var mask = document.getElementById('sheetMask');
+  var inputAmount = document.getElementById('inputAmount');
+  var inputDate = document.getElementById('inputDate');
+  var inputNote = document.getElementById('inputNote');
+
+  if (fab) fab.addEventListener('click', function () { openSheet(null); });
+  if (btnCancel) btnCancel.addEventListener('click', closeSheet);
+  if (mask) mask.addEventListener('click', closeSheet);
+
+  document.querySelectorAll('#sheet .type-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      sheetState.currentType = btn.dataset.type;
+      sheetState.selectedTopId = null;
+      sheetState.selectedSubId = null;
+      syncSheetTypeBtns();
+      renderSheetCats();
+    });
+  });
+
+  if (btnSave) btnSave.addEventListener('click', function () {
+    var amount = parseFloat(inputAmount.value);
+    if (!amount || amount <= 0) {
+      showToast('金额要大于 0 哦');
+      return;
+    }
+    if (!sheetState.selectedTopId) {
+      showToast('先选个分类吧');
+      return;
+    }
+    var categoryId = sheetState.selectedSubId || sheetState.selectedTopId;
+    var data = loadAll();
+    if (sheetState.editingId) {
+      data.records.forEach(function (r) {
+        if (r.id === sheetState.editingId) {
+          r.type = sheetState.currentType;
+          r.amount = Math.round(amount * 100) / 100;
+          r.categoryId = categoryId;
+          r.date = inputDate.value || todayStr();
+          r.note = inputNote.value.trim();
+        }
+      });
+      showToast('已更新 ✓');
+    } else {
+      data.records.push({
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        type: sheetState.currentType,
+        amount: Math.round(amount * 100) / 100,
+        categoryId: categoryId,
+        date: inputDate.value || todayStr(),
+        note: inputNote.value.trim()
+      });
+      showToast('已记一笔 ✓');
+    }
+    saveAll(data);
+    closeSheet();
+    renderFlow();
+  });
+
+  var delBtn = document.getElementById('btnRecDelete');
+  if (delBtn) delBtn.addEventListener('click', function () {
+    if (!sheetState.editingId) return;
+    if (!confirm('确定删除这笔账目吗？删掉就找不回来啦')) return;
+    var data = loadAll();
+    data.records = data.records.filter(function (r) { return r.id !== sheetState.editingId; });
+    saveAll(data);
+    closeSheet();
+    renderFlow();
+    showToast('已删除');
+  });
+})();
+
+// ---------- 分类管理页 ----------
+var ICON_CHOICES = ['🍜','🍱','🛵','🍲','☕','🍰','🚌','🚇','🚕','✈️','🛍️','👕','💄','🧸','🏠','💡','📶','🎮','🎬','🎵','📚','💊','🏥','💰','🎁','🧧','🐱','🐾','❤️','⭐','🎯','✂️','🏋️','🧴','📱','💻','🌸','🍺','⛽','🎒'];
+
+function renderCatMgmt() {
+  var data = loadAll();
+  var wrap = document.getElementById('catMgmtList');
+  if (!wrap) return;
+  var html = '';
+  [['expense', '支出分类'], ['income', '收入分类']].forEach(function (pair) {
+    var type = pair[0];
+    html += '<div class="cat-section-title">' + pair[1] + '</div><div class="cat-mgmt-card">';
+    topCats(data, type).forEach(function (c) {
+      var subs = subsOf(data, c.id);
+      var locked = c.name === '其他';
+      html += '<div class="cat-mgmt-row" data-id="' + c.id + '">' +
+              '<span class="cat-mgmt-icon">' + c.icon + '</span>' +
+              '<span class="cat-mgmt-name">' + c.name + '</span>' +
+              (subs.length ? '<span class="cat-mgmt-subcount">' + subs.length + ' 个小类</span>' : '') +
+              '<span class="cat-mgmt-ops">' +
+              '<button class="cat-op" type="button" data-act="up" title="上移">↑</button>' +
+              '<button class="cat-op" type="button" data-act="down" title="下移">↓</button>' +
+              '<button class="cat-op" type="button" data-act="edit" title="编辑">✏️</button>' +
+              (locked ? '' : '<button class="cat-op danger" type="button" data-act="del" title="删除">🗑</button>') +
+              '</span></div>';
+      subs.forEach(function (s) {
+        html += '<div class="cat-mgmt-row sub" data-id="' + s.id + '">' +
+                '<span class="cat-mgmt-icon">' + s.icon + '</span>' +
+                '<span class="cat-mgmt-name">' + s.name + '</span>' +
+                '<span class="cat-mgmt-ops">' +
+                '<button class="cat-op" type="button" data-act="up" title="上移">↑</button>' +
+                '<button class="cat-op" type="button" data-act="down" title="下移">↓</button>' +
+                '<button class="cat-op" type="button" data-act="edit" title="编辑">✏️</button>' +
+                '<button class="cat-op danger" type="button" data-act="del" title="删除">🗑</button>' +
+                '</span></div>';
+      });
+    });
+    html += '</div>';
+  });
+  wrap.innerHTML = html;
+
+  wrap.querySelectorAll('.cat-op').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var row = btn.closest('.cat-mgmt-row');
+      catAction(row.dataset.id, btn.dataset.act);
+    });
+  });
+}
+
+function catAction(id, act) {
+  var data = loadAll();
+  var c = catById(data, id);
+  if (!c) return;
+  var siblings = c.parentId
+    ? subsOf(data, c.parentId)
+    : topCats(data, c.type);
+  var idx = -1;
+  siblings.forEach(function (s, i) { if (s.id === id) idx = i; });
+
+  if (act === 'up' && idx > 0) {
+    var a = siblings[idx - 1];
+    var tmp = a.order; a.order = c.order; c.order = tmp;
+    saveAll(data); renderCatMgmt();
+  } else if (act === 'down' && idx < siblings.length - 1) {
+    var b = siblings[idx + 1];
+    var tmp2 = b.order; b.order = c.order; c.order = tmp2;
+    saveAll(data); renderCatMgmt();
+  } else if (act === 'edit') {
+    openCatSheet(c);
+  } else if (act === 'del') {
+    if (c.name === '其他') { showToast('「其他」分类不能删哦'); return; }
+    // 收集要删除的分类（大类连小类一起删）
+    var toDelete = [c.id];
+    if (!c.parentId) {
+      subsOf(data, c.id).forEach(function (s) { toDelete.push(s.id); });
+    }
+    var fallbackId = otherCatId(data, c.type);
+    var moved = 0;
+    data.records.forEach(function (r) {
+      if (toDelete.indexOf(r.categoryId) >= 0) {
+        r.categoryId = fallbackId;
+        moved++;
+      }
+    });
+    data.categories = data.categories.filter(function (x) {
+      return toDelete.indexOf(x.id) < 0;
+    });
+    saveAll(data);
+    renderCatMgmt();
+    showToast(moved > 0 ? '已删除，' + moved + ' 笔账目挪到「其他」了' : '已删除');
+  }
+}
+
+// ---------- 分类编辑 半屏表单 ----------
+var catSheetState = {
+  editingId: null,
+  currentType: 'expense',
+  selectedParentId: null,
+  selectedIcon: '🐾'
+};
+
+function openCatSheet(cat) {
+  var mask = document.getElementById('catMask');
+  var sheet = document.getElementById('catSheet');
+  if (cat) {
+    catSheetState.editingId = cat.id;
+    catSheetState.currentType = cat.type;
+    catSheetState.selectedParentId = cat.parentId;
+    catSheetState.selectedIcon = cat.icon;
+    document.getElementById('inputCatName').value = cat.name;
+  } else {
+    catSheetState.editingId = null;
+    catSheetState.currentType = 'expense';
+    catSheetState.selectedParentId = null;
+    catSheetState.selectedIcon = '🐾';
+    document.getElementById('inputCatName').value = '';
+  }
+  syncCatTypeBtns();
+  renderCatParentSelect();
+  renderIconGrid();
+  mask.classList.add('open');
+  sheet.classList.add('open');
+  sheet.setAttribute('aria-hidden', 'false');
+}
+
+function closeCatSheet() {
+  document.getElementById('catMask').classList.remove('open');
+  document.getElementById('catSheet').classList.remove('open');
+  document.getElementById('catSheet').setAttribute('aria-hidden', 'true');
+  if (document.activeElement && document.activeElement.blur) {
+    document.activeElement.blur();
+  }
+}
+
+function syncCatTypeBtns() {
+  document.querySelectorAll('#catTypeToggle .type-btn').forEach(function (btn) {
+    btn.classList.toggle('active', btn.dataset.type === catSheetState.currentType);
+  });
+}
+
+function renderCatParentSelect() {
+  var data = loadAll();
+  var sel = document.getElementById('selectCatParent');
+  if (!sel) return;
+  sel.innerHTML = '';
+  var optNone = document.createElement('option');
+  optNone.value = '';
+  optNone.textContent = '作为大类（没有上级）';
+  sel.appendChild(optNone);
+  topCats(data, catSheetState.currentType).forEach(function (c) {
+    // 编辑时不能把自己或自己的后代设为上级（防环）
+    if (catSheetState.editingId && c.id === catSheetState.editingId) return;
+    var opt = document.createElement('option');
+    opt.value = c.id;
+    opt.textContent = c.icon + ' ' + c.name;
+    sel.appendChild(opt);
+  });
+  sel.value = catSheetState.selectedParentId || '';
+}
+
+function renderIconGrid() {
+  var grid = document.getElementById('iconGrid');
+  if (!grid) return;
+  grid.innerHTML = '';
+  ICON_CHOICES.forEach(function (ic) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'icon-pick' + (catSheetState.selectedIcon === ic ? ' selected' : '');
+    b.textContent = ic;
+    b.addEventListener('click', function () {
+      catSheetState.selectedIcon = ic;
+      renderIconGrid();
+    });
+    grid.appendChild(b);
+  });
+}
+
+(function initCatSheet() {
+  var addBtn = document.getElementById('btnCatAdd');
+  var mask = document.getElementById('catMask');
+  var btnCancel = document.getElementById('btnCatCancel');
+  var btnSave = document.getElementById('btnCatSave');
+  var nameInput = document.getElementById('inputCatName');
+  var parentSel = document.getElementById('selectCatParent');
+
+  if (addBtn) addBtn.addEventListener('click', function () { openCatSheet(null); });
+  if (btnCancel) btnCancel.addEventListener('click', closeCatSheet);
+  if (mask) mask.addEventListener('click', closeCatSheet);
+
+  document.querySelectorAll('#catTypeToggle .type-btn').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      catSheetState.currentType = btn.dataset.type;
+      catSheetState.selectedParentId = null;
+      syncCatTypeBtns();
+      renderCatParentSelect();
+    });
+  });
+
+  if (parentSel) parentSel.addEventListener('change', function () {
+    catSheetState.selectedParentId = parentSel.value || null;
+  });
+
+  if (btnSave) btnSave.addEventListener('click', function () {
+    var name = nameInput.value.trim();
+    if (!name) {
+      showToast('给分类起个名字吧');
+      return;
+    }
+    var data = loadAll();
+    var parentId = catSheetState.selectedParentId;
+    // 同名检查（同类型同上级下不允许重名）
+    var dup = false;
+    data.categories.forEach(function (c) {
+      if (c.id !== catSheetState.editingId && c.type === catSheetState.currentType &&
+          c.name === name && (c.parentId || null) === (parentId || null)) dup = true;
+    });
+    if (dup) {
+      showToast('已经有同名的分类啦');
+      return;
+    }
+    if (catSheetState.editingId) {
+      data.categories.forEach(function (c) {
+        if (c.id === catSheetState.editingId) {
+          c.name = name;
+          c.icon = catSheetState.selectedIcon;
+          c.parentId = parentId;
+        }
+      });
+      showToast('分类已更新 ✓');
+    } else {
+      var maxOrder = 0;
+      data.categories.forEach(function (c) {
+        if (c.type === catSheetState.currentType && c.order > maxOrder) maxOrder = c.order;
+      });
+      data.categories.push({
+        id: 'c_' + Date.now() + '-' + Math.random().toString(36).slice(2, 5),
+        name: name,
+        icon: catSheetState.selectedIcon,
+        parentId: parentId,
+        type: catSheetState.currentType,
+        order: maxOrder + 10
+      });
+      showToast('分类已添加 ✓');
+    }
+    saveAll(data);
+    closeCatSheet();
+    renderCatMgmt();
+  });
+})();
+
+// ---------- 首次渲染 + 测试钩子 ----------
+renderFlow();
+
+(function testHooks() {
+  var hash = window.location.hash;
+  if (hash === '#demo') {
+    if (!demoOn()) {
+      localStorage.setItem(DEMO_KEY, '1');
+      syncDemoUI();
+      renderFlow();
+    }
+  } else if (hash === '#add') {
+    openSheet(null);
+  } else if (hash === '#cat') {
+    showPage('page-cat');
+    renderCatMgmt();
   }
 })();

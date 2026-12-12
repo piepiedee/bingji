@@ -26,5 +26,14 @@
 </head>
 <body>
   <iframe class="screen" src="./index.html" title="饼饼记手机预览"></iframe>
+  <script>
+    // 把 URL 上的 hash 转发给 iframe，让 #add / #demo / #cat 测试钩子在预览里也生效
+    var frame = document.querySelector('.screen');
+    function syncHash() {
+      frame.src = './index.html' + window.location.hash;
+    }
+    window.addEventListener('hashchange', syncHash);
+    if (window.location.hash) syncHash();
+  </script>
 </body>
 </html>

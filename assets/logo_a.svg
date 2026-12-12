@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- 版 A：饼饼大头表情包风（傲娇脸） -->
+  <circle cx="256" cy="256" r="246" fill="#FFF6E9"/>
+  <circle cx="256" cy="256" r="246" fill="none" stroke="#F5A623" stroke-width="10" stroke-opacity="0.35"/>
+
+  <defs>
+    <clipPath id="headClip">
+      <ellipse cx="256" cy="298" rx="178" ry="152"/>
+    </clipPath>
+    <clipPath id="eyeL">
+      <circle cx="196" cy="290" r="34"/>
+    </clipPath>
+    <clipPath id="eyeR">
+      <circle cx="316" cy="290" r="34"/>
+    </clipPath>
+  </defs>
+
+  <!-- 头 -->
+  <ellipse cx="256" cy="298" rx="178" ry="152" fill="#FFFFFF"/>
+
+  <!-- 三花斑纹：左橘右黑，大块好辨认，裁在头内 -->
+  <g clip-path="url(#headClip)">
+    <ellipse cx="160" cy="180" rx="110" ry="100" fill="#F5A623"/>
+    <ellipse cx="350" cy="180" rx="110" ry="110" fill="#4A4A50"/>
+    <ellipse cx="112" cy="336" rx="44" ry="38" fill="#FBD79A"/>
+  </g>
+
+  <!-- 耳朵（画在头和斑纹之上，耳根完全落在同色斑纹里，无缝） -->
+  <!-- 左耳：橘 -->
+  <path d="M140 190 L146 62 L230 160 Z" fill="#F5A623"/>
+  <path d="M158 168 L160 92 L204 138 Z" fill="#F5B8B8"/>
+  <!-- 右耳：灰黑 -->
+  <path d="M300 170 L366 62 L382 200 Z" fill="#4A4A50"/>
+  <path d="M318 158 L358 92 L368 172 Z" fill="#8B8B93"/>
+
+  <!-- 脸颊绒毛 -->
+  <path d="M80 300 L54 306 L82 318 Z" fill="#FFFFFF"/>
+  <path d="M84 326 L60 336 L88 342 Z" fill="#FFFFFF"/>
+  <path d="M432 300 L458 306 L430 318 Z" fill="#FFFFFF"/>
+  <path d="M428 326 L452 336 L424 342 Z" fill="#FFFFFF"/>
+
+  <!-- 左眼：琥珀大眼 + 半眯上睑（傲娇） -->
+  <circle cx="196" cy="290" r="34" fill="#C98A2E"/>
+  <g clip-path="url(#eyeL)">
+    <ellipse cx="204" cy="296" rx="10" ry="15" fill="#2B2B2B"/>
+    <circle cx="210" cy="288" r="5" fill="#FFFFFF"/>
+    <rect x="156" y="248" width="80" height="34" fill="#FFFFFF"/>
+  </g>
+  <path d="M163 282 L229 282" stroke="#4A4A50" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- 右眼 -->
+  <circle cx="316" cy="290" r="34" fill="#C98A2E"/>
+  <g clip-path="url(#eyeR)">
+    <ellipse cx="324" cy="296" rx="10" ry="15" fill="#2B2B2B"/>
+    <circle cx="330" cy="288" r="5" fill="#FFFFFF"/>
+    <rect x="276" y="248" width="80" height="34" fill="#FFFFFF"/>
+  </g>
+  <path d="M283 282 L349 282" stroke="#4A4A50" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- 粉鼻子 -->
+  <path d="M240 332 L272 332 L256 352 Z" fill="#F2989F" stroke="#F2989F" stroke-width="6" stroke-linejoin="round"/>
+
+  <!-- 傲娇歪嘴（右边翘起的小得意） -->
+  <path d="M234 362 Q246 372 256 362 Q262 355 274 352" fill="none" stroke="#4A4A50" stroke-width="6" stroke-linecap="round"/>
+
+  <!-- 胡须 -->
+  <g stroke="#B8B0A4" stroke-width="5" stroke-linecap="round">
+    <path d="M52 282 L118 292"/>
+    <path d="M50 312 L118 312"/>
+    <path d="M52 342 L118 332"/>
+    <path d="M460 282 L394 292"/>
+    <path d="M462 312 L394 312"/>
+    <path d="M460 342 L394 332"/>
+  </g>
+</svg>

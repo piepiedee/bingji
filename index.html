@@ -3,7 +3,11 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>简记 · 记账</title>
+  <title>饼饼记 · 记账</title>
+  <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="./css/style.css">
 </head>
 <body>
@@ -11,16 +15,26 @@
 
     <!-- 顶部标题栏 -->
     <header class="topbar">
-      <div class="topbar-title">简记</div>
-      <div class="topbar-month" id="monthLabel">12月</div>
+      <div class="topbar-title"><span class="paw" aria-hidden="true">🐾</span><span class="app-name">饼饼记</span></div>
+      <div class="topbar-right">
+        <button class="demo-btn" id="btnDemo" type="button" aria-label="演示数据开关" title="演示数据开关">🐭</button>
+        <div class="topbar-month" id="monthLabel">12月</div>
+      </div>
     </header>
+
+    <!-- 演示模式横幅 -->
+    <div class="demo-banner" id="demoBanner" hidden>
+      🐭 演示模式：看到的是示例数据，你的真实账本安全存放，关掉即恢复
+    </div>
 
     <!-- 内容区：四个标签页 -->
     <main class="pages">
 
       <!-- 流水 -->
       <section class="page active" id="page-flow">
-        <div class="empty-state">
+        <div class="month-summary" id="flowSummary" hidden></div>
+        <div id="flowList"></div>
+        <div class="empty-state" id="flowEmpty">
           <div class="empty-icon" aria-hidden="true">📒</div>
           <p class="empty-title">还没有账目</p>
           <p class="empty-hint">点右下角的「记一笔」，开始记录今天的花销</p>
@@ -48,15 +62,79 @@
       <!-- 我的 -->
       <section class="page" id="page-me">
         <div class="list-card">
+          <div class="list-item" id="itemCatMgmt">分类管理<span class="list-item-note">大类 / 小类</span></div>
           <div class="list-item">数据备份与恢复<span class="list-item-note">M5</span></div>
-          <div class="list-item">关于简记<span class="list-item-note">v0.1</span></div>
+          <div class="list-item">关于饼饼记<span class="list-item-note">v0.3</span></div>
         </div>
+      </section>
+
+      <!-- 分类管理（子页面，从"我的"进入） -->
+      <section class="page" id="page-cat">
+        <div class="subpage-head">
+          <button class="subpage-back" id="btnCatBack" type="button" aria-label="返回">‹</button>
+          <span class="subpage-title">分类管理</span>
+          <span class="subpage-hint">点 ↑↓ 调整顺序</span>
+        </div>
+        <div id="catMgmtList"></div>
+        <button class="cat-add-btn" id="btnCatAdd" type="button">＋ 添加分类</button>
       </section>
 
     </main>
 
     <!-- 记一笔 悬浮按钮 -->
     <button class="fab" id="fabAdd" aria-label="记一笔">＋</button>
+
+    <!-- 记一笔 半屏表单 -->
+    <div class="sheet-mask" id="sheetMask"></div>
+    <section class="sheet" id="sheet" aria-label="记一笔" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnCancel" type="button">取消</button>
+        <div class="type-toggle" aria-label="收支类型">
+          <button class="type-btn active" data-type="expense" type="button">支出</button>
+          <button class="type-btn" data-type="income" type="button">收入</button>
+        </div>
+        <button class="sheet-save" id="btnSave" type="button">保存</button>
+      </div>
+      <div class="sheet-amount">
+        <span class="amount-sign">¥</span>
+        <input type="number" inputmode="decimal" id="inputAmount" placeholder="0.00" min="0.01" step="0.01" aria-label="金额">
+      </div>
+      <div class="sheet-label">选择分类</div>
+      <div class="cat-grid" id="catGrid"></div>
+      <div class="subcat-row" id="subCatRow" hidden></div>
+      <div class="sheet-row">
+        <label for="inputDate">日期</label>
+        <input type="date" id="inputDate">
+      </div>
+      <div class="sheet-row">
+        <label for="inputNote">备注</label>
+        <input type="text" id="inputNote" placeholder="选填，最多 50 字" maxlength="50">
+      </div>
+      <button class="rec-delete" id="btnRecDelete" type="button" hidden>删除这笔账目</button>
+    </section>
+
+    <!-- 分类编辑 半屏表单 -->
+    <div class="sheet-mask" id="catMask"></div>
+    <section class="sheet" id="catSheet" aria-label="编辑分类" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnCatCancel" type="button">取消</button>
+        <div class="type-toggle" id="catTypeToggle" aria-label="收支类型">
+          <button class="type-btn active" data-type="expense" type="button">支出</button>
+          <button class="type-btn" data-type="income" type="button">收入</button>
+        </div>
+        <button class="sheet-save" id="btnCatSave" type="button">保存</button>
+      </div>
+      <div class="sheet-row">
+        <label for="inputCatName">名称</label>
+        <input type="text" id="inputCatName" placeholder="比如：夜宵" maxlength="8">
+      </div>
+      <div class="sheet-row">
+        <label for="selectCatParent">上级</label>
+        <select id="selectCatParent"></select>
+      </div>
+      <div class="sheet-label">选个图标</div>
+      <div class="icon-grid" id="iconGrid"></div>
+    </section>
 
     <!-- 底部导航 -->
     <nav class="tabbar" aria-label="主导航">

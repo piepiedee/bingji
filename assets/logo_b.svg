@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 560" width="512" height="560">
+  <!-- 版 B：饼饼全身坐姿 + 「饼饼记」三字 -->
+  <!-- 奶油白圆底 -->
+  <circle cx="256" cy="250" r="224" fill="#FFF6E9"/>
+  <circle cx="256" cy="250" r="224" fill="none" stroke="#F5A623" stroke-width="8" stroke-opacity="0.35"/>
+
+  <defs>
+    <clipPath id="bodyClip">
+      <path d="M256 180 C170 190 150 300 152 380 C153 430 200 455 256 455 C312 455 359 430 360 380 C362 300 342 190 256 180 Z"/>
+    </clipPath>
+    <clipPath id="headClipB">
+      <circle cx="256" cy="210" r="100"/>
+    </clipPath>
+    <clipPath id="eyeLB">
+      <circle cx="222" cy="215" r="20"/>
+    </clipPath>
+    <clipPath id="eyeRB">
+      <circle cx="290" cy="215" r="20"/>
+    </clipPath>
+  </defs>
+
+  <!-- 尾巴（橘色，卷到右侧） -->
+  <path d="M330 400 Q420 405 408 330 Q402 300 378 296" fill="none" stroke="#F5A623" stroke-width="24" stroke-linecap="round"/>
+
+  <!-- 身体 -->
+  <path d="M256 180 C170 190 150 300 152 380 C153 430 200 455 256 455 C312 455 359 430 360 380 C362 300 342 190 256 180 Z" fill="#FFFFFF"/>
+  <!-- 身上斑纹 -->
+  <g clip-path="url(#bodyClip)">
+    <ellipse cx="332" cy="352" rx="52" ry="72" fill="#F5A623"/>
+    <ellipse cx="178" cy="330" rx="42" ry="56" fill="#4A4A50"/>
+    <ellipse cx="256" cy="452" rx="90" ry="26" fill="#FBD79A"/>
+  </g>
+
+  <!-- 前腿 -->
+  <rect x="222" y="378" width="28" height="76" rx="14" fill="#FFFFFF" stroke="#EAE2D4" stroke-width="4"/>
+  <rect x="262" y="378" width="28" height="76" rx="14" fill="#FFFFFF" stroke="#EAE2D4" stroke-width="4"/>
+
+  <!-- 耳朵 -->
+  <path d="M176 168 L196 78 L252 118 Z" fill="#F5A623"/>
+  <path d="M190 148 L198 100 L230 124 Z" fill="#F5B8B8"/>
+  <path d="M336 168 L316 78 L260 118 Z" fill="#4A4A50"/>
+  <path d="M322 148 L314 100 L282 124 Z" fill="#8B8B93"/>
+
+  <!-- 头 -->
+  <circle cx="256" cy="210" r="100" fill="#FFFFFF"/>
+  <g clip-path="url(#headClipB)">
+    <ellipse cx="192" cy="152" rx="54" ry="44" fill="#F5A623"/>
+    <ellipse cx="322" cy="112" rx="46" ry="36" fill="#4A4A50"/>
+    <ellipse cx="340" cy="170" rx="34" ry="28" fill="#F7B84A"/>
+  </g>
+
+  <!-- 左眼（半眯傲娇） -->
+  <circle cx="222" cy="215" r="20" fill="#C98A2E"/>
+  <g clip-path="url(#eyeLB)">
+    <ellipse cx="227" cy="219" rx="6" ry="9" fill="#2B2B2B"/>
+    <circle cx="230" cy="213" r="3" fill="#FFFFFF"/>
+    <rect x="198" y="192" width="48" height="20" fill="#FFFFFF"/>
+  </g>
+  <path d="M203 212 L241 212" stroke="#4A4A50" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- 右眼 -->
+  <circle cx="290" cy="215" r="20" fill="#C98A2E"/>
+  <g clip-path="url(#eyeRB)">
+    <ellipse cx="295" cy="219" rx="6" ry="9" fill="#2B2B2B"/>
+    <circle cx="298" cy="213" r="3" fill="#FFFFFF"/>
+    <rect x="266" y="192" width="48" height="20" fill="#FFFFFF"/>
+  </g>
+  <path d="M271 212 L309 212" stroke="#4A4A50" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- 鼻子 + 傲娇嘴 -->
+  <path d="M247 240 L265 240 L256 252 Z" fill="#F2989F" stroke="#F2989F" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M240 260 Q248 267 256 260 Q261 255 269 253" fill="none" stroke="#4A4A50" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- 胡须 -->
+  <g stroke="#B8B0A4" stroke-width="4" stroke-linecap="round">
+    <path d="M146 208 L192 214"/>
+    <path d="M144 230 L192 230"/>
+    <path d="M366 208 L320 214"/>
+    <path d="M368 230 L320 230"/>
+  </g>
+
+  <!-- 名字 -->
+  <text x="256" y="544" text-anchor="middle" font-family="'Microsoft YaHei','PingFang SC','Noto Sans SC',sans-serif" font-size="64" font-weight="700" fill="#E8940A">饼饼记</text>
+</svg>
