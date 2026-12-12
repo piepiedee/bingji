@@ -17,8 +17,15 @@
     <header class="topbar">
       <div class="topbar-title"><span class="paw" aria-hidden="true">🐾</span><span class="app-name">饼饼记</span></div>
       <div class="topbar-right">
+        <button class="icon-btn" id="btnTheme" type="button" aria-label="昼夜模式" title="昼夜模式">🌙</button>
         <button class="demo-btn" id="btnDemo" type="button" aria-label="演示数据开关" title="演示数据开关">🐭</button>
-        <div class="topbar-month" id="monthLabel">12月</div>
+        <div class="flip-cal" id="flipCal" title="今天">
+          <div class="flip-cal-band" id="flipBand">···</div>
+          <div class="flip-cal-body">
+            <span class="flip-cal-day" id="flipDay">··</span>
+            <span class="flip-cal-year" id="flipYear"></span>
+          </div>
+        </div>
       </div>
     </header>
 
@@ -99,7 +106,10 @@
         <span class="amount-sign">¥</span>
         <input type="number" inputmode="decimal" id="inputAmount" placeholder="0.00" min="0.01" step="0.01" aria-label="金额">
       </div>
-      <div class="sheet-label">选择分类</div>
+      <div class="sheet-label-row">
+        <div class="sheet-label">选择分类</div>
+        <button class="cat-mgmt-link" id="btnCatMgmtFromSheet" type="button">⚙️ 管理分类</button>
+      </div>
       <div class="cat-grid" id="catGrid"></div>
       <div class="subcat-row" id="subCatRow" hidden></div>
       <div class="sheet-row">

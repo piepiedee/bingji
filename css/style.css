@@ -11,8 +11,26 @@
   --primary: #F5A623;   /* 主色：橘猫橘 */
   --primary-soft: #FDEBD2;
   --expense: #C9453A;   /* 支出红 */
+  --income: #3A9A5C;    /* 收入绿 */
   --line: #F0E4D2;
+  --danger-soft: #FBEAE8; /* 删除按钮按下底色 */
+  --card-alt: #FFFCF5;    /* 小类行等微差底色 */
   --radius: 14px;
+}
+
+/* 夜间模式：暖棕夜色，保留橘猫主色 */
+:root[data-theme="dark"] {
+  --bg: #1F1A13;
+  --card: #2A241B;
+  --ink: #EFE6D8;
+  --sub: #9C9184;
+  --primary: #F5A623;
+  --primary-soft: #3A3020;
+  --expense: #E0685C;
+  --income: #62B981;
+  --line: #3B3327;
+  --danger-soft: #3A2523;
+  --card-alt: #241F17;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -27,6 +45,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 0.25s ease, color 0.25s ease;
 }
 
 .app {
@@ -43,9 +62,9 @@ body {
 /* ---------- 顶部 ---------- */
 .topbar {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
-  padding: 18px 20px 12px;
+  padding: 14px 20px 12px;
 }
 
 .topbar-title {
@@ -54,11 +73,92 @@ body {
   letter-spacing: 1px;
 }
 
-.topbar-month {
-  font-size: 14px;
-  color: var(--sub);
-  font-variant-numeric: tabular-nums;
+/* 昼夜切换小圆钮（和演示按钮同款底子） */
+.icon-btn {
+  border: none;
+  background: var(--primary-soft);
+  border-radius: 50%;
+  width: 34px;
+  height: 34px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.15s;
 }
+
+.icon-btn:active { transform: scale(0.92); }
+
+/* 翻历卡片：今天完整日期（橘色月份带 + 大日子 + 中缝线 + 装订孔） */
+.flip-cal {
+  position: relative;
+  width: 52px;
+  border-radius: 9px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
+  overflow: hidden;
+  user-select: none;
+}
+
+.flip-cal-band {
+  background: var(--primary);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 600;
+  text-align: center;
+  padding: 3px 0 2px;
+  letter-spacing: 0.5px;
+  white-space: nowrap;
+}
+
+.flip-cal-body {
+  position: relative;
+  text-align: center;
+  padding: 3px 0 5px;
+}
+
+/* 翻历中缝：上下两半的拼接感 */
+.flip-cal-body::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 56%;
+  height: 1px;
+  background: var(--line);
+}
+
+.flip-cal-day {
+  display: block;
+  font-size: 21px;
+  font-weight: 800;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+
+.flip-cal-year {
+  display: block;
+  font-size: 8px;
+  color: var(--sub);
+  margin-top: 1px;
+}
+
+/* 顶部两个装订孔 */
+.flip-cal::before,
+.flip-cal::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.9);
+  z-index: 1;
+}
+
+.flip-cal::before { left: 14px; }
+.flip-cal::after { right: 14px; }
 
 /* ---------- 内容区 ---------- */
 .pages {
@@ -321,6 +421,28 @@ body {
   margin: 14px 6px 8px;
 }
 
+/* 「选择分类」行：左边标题 + 右边管理入口 */
+.sheet-label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 14px 6px 8px;
+}
+
+.sheet-label-row .sheet-label { margin: 0; }
+
+.cat-mgmt-link {
+  border: none;
+  background: none;
+  color: var(--primary);
+  font-size: 13px;
+  font-family: inherit;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.cat-mgmt-link:active { opacity: 0.7; }
+
 .cat-grid {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
@@ -418,9 +540,9 @@ body {
 
 .demo-banner {
   margin: 0 16px 8px;
-  background: #FFF1D6;
+  background: var(--primary-soft);
   border: 1px dashed var(--primary);
-  color: #8A6D3B;
+  color: var(--ink);
   font-size: 12px;
   line-height: 1.5;
   border-radius: 10px;
@@ -454,7 +576,7 @@ body {
 }
 
 .sum-value.expense { color: var(--expense); }
-.sum-value.income { color: #3A9A5C; }
+.sum-value.income { color: var(--income); }
 
 .day-group { margin-bottom: 14px; }
 
@@ -525,7 +647,7 @@ body {
 }
 
 .rec-amount.expense { color: var(--ink); }
-.rec-amount.income { color: #3A9A5C; }
+.rec-amount.income { color: var(--income); }
 
 /* 编辑模式下的删除按钮 */
 .rec-delete {
@@ -541,7 +663,7 @@ body {
   border-radius: 10px;
 }
 
-.rec-delete:active { background: #FBEAE8; }
+.rec-delete:active { background: var(--danger-soft); }
 
 /* 小类选择行 */
 .subcat-row {
@@ -621,7 +743,7 @@ body {
 
 .cat-mgmt-row + .cat-mgmt-row { border-top: 1px solid var(--line); }
 
-.cat-mgmt-row.sub { padding-left: 34px; background: #FFFCF5; }
+.cat-mgmt-row.sub { padding-left: 34px; background: var(--card-alt); }
 
 .cat-mgmt-icon { font-size: 20px; flex: none; }
 

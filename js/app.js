@@ -227,10 +227,54 @@ function fmtMoney(n) {
   return (Math.round(n * 100) / 100).toFixed(2);
 }
 
-// ---------- 顶部月份标签 ----------
-(function initMonth() {
-  var el = document.getElementById('monthLabel');
-  if (el) el.textContent = (new Date().getMonth() + 1) + '月';
+// ---------- 顶部：翻历卡片 + 昼夜模式 ----------
+var THEME_KEY = 'bingji_theme'; // 'light' | 'dark'，没记录 = 自动
+var WEEK_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+
+// 自动判断：19 点后到早上 7 点前算夜间
+function autoTheme() {
+  var h = new Date().getHours();
+  return (h >= 19 || h < 7) ? 'dark' : 'light';
+}
+
+function effectiveTheme() {
+  var pref = localStorage.getItem(THEME_KEY);
+  return (pref === 'light' || pref === 'dark') ? pref : autoTheme();
+}
+
+function applyTheme() {
+  var eff = effectiveTheme();
+  document.documentElement.setAttribute('data-theme', eff);
+  var btn = document.getElementById('btnTheme');
+  if (btn) {
+    btn.textContent = eff === 'dark' ? '🌙' : '☀️';
+    btn.title = eff === 'dark' ? '夜间模式（点一下切到白天）' : '白天模式（点一下切到夜间）';
+  }
+}
+
+function renderFlipCal() {
+  var now = new Date();
+  var band = document.getElementById('flipBand');
+  var day = document.getElementById('flipDay');
+  var year = document.getElementById('flipYear');
+  if (!band || !day || !year) return;
+  band.textContent = (now.getMonth() + 1) + '月 · ' + WEEK_NAMES[now.getDay()];
+  day.textContent = now.getDate();
+  year.textContent = now.getFullYear();
+}
+
+(function initClock() {
+  applyTheme();
+  renderFlipCal();
+  var btn = document.getElementById('btnTheme');
+  if (btn) btn.addEventListener('click', function () {
+    var next = effectiveTheme() === 'dark' ? 'light' : 'dark';
+    localStorage.setItem(THEME_KEY, next);
+    applyTheme();
+    showToast(next === 'dark' ? '夜间模式 🌙 猫头鹰时间到' : '白天模式 ☀️ 精神多了喵');
+  });
+  // 每分钟检查一次：自动模式跟随时间，跨天时翻历自动更新
+  setInterval(function () { applyTheme(); renderFlipCal(); }, 60000);
 })();
 
 // ---------- 轻提示 ----------
@@ -683,7 +727,7 @@ var catSheetState = {
   selectedIcon: '🐾'
 };
 
-function openCatSheet(cat) {
+function openCatSheet(cat, type) {
   var mask = document.getElementById('catMask');
   var sheet = document.getElementById('catSheet');
   if (cat) {
@@ -694,7 +738,7 @@ function openCatSheet(cat) {
     document.getElementById('inputCatName').value = cat.name;
   } else {
     catSheetState.editingId = null;
-    catSheetState.currentType = 'expense';
+    catSheetState.currentType = type || 'expense';
     catSheetState.selectedParentId = null;
     catSheetState.selectedIcon = '🐾';
     document.getElementById('inputCatName').value = '';
@@ -707,12 +751,19 @@ function openCatSheet(cat) {
   sheet.setAttribute('aria-hidden', 'false');
 }
 
+// 是否从「记一笔」表单里打开的分类管理（关回去时要刷新分类格子）
+var catSheetFromLedger = false;
+
 function closeCatSheet() {
   document.getElementById('catMask').classList.remove('open');
   document.getElementById('catSheet').classList.remove('open');
   document.getElementById('catSheet').setAttribute('aria-hidden', 'true');
   if (document.activeElement && document.activeElement.blur) {
     document.activeElement.blur();
+  }
+  if (catSheetFromLedger) {
+    catSheetFromLedger = false;
+    renderSheetCats(); // 账目表单还开着，分类变了要立刻刷新
   }
 }
 
@@ -758,6 +809,16 @@ function renderIconGrid() {
     grid.appendChild(b);
   });
 }
+
+// 「记一笔」表单里的「管理分类」入口：叠在表单上打开，关回去表单还在
+(function initCatMgmtFromSheet() {
+  var link = document.getElementById('btnCatMgmtFromSheet');
+  if (!link) return;
+  link.addEventListener('click', function () {
+    catSheetFromLedger = true;
+    openCatSheet(null, sheetState.currentType);
+  });
+})();
 
 (function initCatSheet() {
   var addBtn = document.getElementById('btnCatAdd');
@@ -848,5 +909,8 @@ renderFlow();
   } else if (hash === '#cat') {
     showPage('page-cat');
     renderCatMgmt();
+  } else if (hash === '#light' || hash === '#dark') {
+    localStorage.setItem(THEME_KEY, hash.slice(1));
+    applyTheme();
   }
 })();

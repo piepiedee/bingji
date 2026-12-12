@@ -70,7 +70,8 @@
 - v1→v2 迁移在 `parseLedger()` 自动按名字匹配；老数据无损失
 - 「其他」分类锁定不可删；删除分类时其账目（含小类）自动挪到同类型「其他」
 - 演示数据独立存放：`bingji_demo_ledger`，开关 `bingji_demo`，与真实账本完全隔离
-- 测试钩子：`#add` 记一笔表单 / `#demo` 演示模式 / `#cat` 分类管理页（preview.html 已转发 hash）
+- 测试钩子：`#add` 记一笔表单 / `#demo` 演示模式 / `#cat` 分类管理页 / `#light`、`#dark` 强制主题（preview.html 已转发 hash）
+- 昼夜模式：`bingji_theme` key（'light'/'dark'，无记录=自动：19点–次日7点为夜间）；`data-theme` 属性在 `<html>` 上，CSS 变量整体切换
 
 **v1**（2026-12-12，M2 引入，已被 v2 取代）：
 ```json
@@ -85,10 +86,11 @@
 
 ## 🚧 进行中
 
-- M2.5 + M3 待用户浏览器验证（打开 `http://localhost:8011/preview.html`：记一笔、点流水行编辑、我的→分类管理、右上角 🐭 演示开关）
+- M2.5 + M3 + 三件装饰（翻历卡片日期、昼夜模式开关、记一笔内「管理分类」入口）待用户浏览器验证
+- 截图自检方法：Edge 无头模式 `msedge --headless=new --user-data-dir=<临时目录> --screenshot=<路径> <url>`（同一 profile 并发会锁，需逐个跑）
 - LOGO 版 A 已定稿（用户反馈"还行"）；版 B（`assets/logo_b.svg`）保留作启动页/关于页备选
 - 素材规格文档已建：`assets/ASSET_SPECS.md`（全局规范 + LOGO/饼饼/狸花猫提示词 + 后续素材模板），用户尚未反馈是否需调整
-- 待办：M4 图表；狸花猫伙伴形象设计
+- 待办：M4 图表（用户已说「继续吧」批准开工）；狸花猫伙伴形象设计
 
 ## 💡 建议（AI 主动提议，用户决定）
 
