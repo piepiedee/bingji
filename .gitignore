@@ -1,0 +1,10 @@
+# 截图不进 Git（AGENT.md 规则 7）
+screenshots/
+
+# 系统垃圾文件
+Thumbs.db
+.DS_Store
+
+# 编辑器临时文件
+*.swp
+*~
