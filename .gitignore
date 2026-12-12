@@ -1,6 +1,9 @@
 # 截图不进 Git（AGENT.md 规则 7）
 screenshots/
 
+# 大素材文件不进 Git（参考照片等，本地保留）
+assets/bingji_ref.jpg
+
 # 系统垃圾文件
 Thumbs.db
 .DS_Store
