@@ -11,35 +11,34 @@
 1. Never read large data files (`data/`, exported ledger JSON/CSV) in full; at most the first 20 lines when checking structure.
 2. For project status, read `PROJECT_HANDOFF.md` first. For big JS/CSS files, use keyword search + partial reads only; never dump whole files into context.
 3. Before any code change: state in 3 sentences which file and what logic changes, then wait for user's "GO".
-4. After changes: tell the user how to verify in browser in ~30 seconds; then provide a short Chinese commit title.
-5. Preview proactively: make sure the local server is running (use port **8123** — port 8000 is occupied by the user's other project), open/force-refresh in the in-app browser.
+4. After changes: tell the user how to verify in browser in ~30 seconds; then provide a short English commit title.
+5. Preview proactively: make sure the local server is running (use port 8123), open/force-refresh in the in-app browser.
 6. Always preview via `preview.html` (plain 390×844 content area, no phone frame).
 7. Sanity check before showing anything to the user: `node --check` on changed JS; curl to confirm the server serves the latest files (not cache/wrong dir); spot-check the change. **Also take a headless Edge screenshot and view it with view_images** — code-level checks alone are not enough.
    - Preferred command: `"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --window-size=430,932 --user-data-dir=<abs temp dir> --screenshot=<abs path>/screenshots/<name>.png "file:///D:/d_other/bingji/index.html#<hook>"`
    - user-data-dir must be an absolute path; run one screenshot at a time (profile lock); delete temp dirs after (or gitignore). Use a **fresh profile** when verifying default state — profile reuse pollutes localStorage.
    - Smoke test: `--dump-dom` with `#smoke` hook, grep for `SMOKE`.
-   - Screenshots live in `screenshots/` (gitignored); keep max 3 days, delete older ones.
-8. Any command that may trigger a system popup/auth/login (git first login, GitHub auth, firewall, UAC): tell the user beforehand what window will appear, what it means, and what to click. Never let the user blind-click.
+   - Screenshots live in `screenshots/` (gitignored); keep max 2 days, delete older ones.
+8. Any command that may trigger a system popup/auth/login (git first login, GitHub auth, firewall, UAC): tell the user beforehand what window will appear, what it means, and what to click.
 9. After each feature/milestone: update `PROJECT_HANDOFF.md` (current status, key decisions, 💡 suggestions section); remind the user to commit.
 
 ## Project-Specific
-10. **Privacy first**: never commit real ledger data (it lives only in the user's localStorage); demo data clearly labeled 示例; no code that uploads user data to third-party servers.
-11. **GitHub Pages**: all asset references relative (`./css/style.css`), never absolute (`/css/...`). After path changes, test once under a simulated subpath.
-12. **Data safety**: any ledger schema change requires migration logic (auto-upgrade old data) + record the schema version in `PROJECT_HANDOFF.md`.
-13. **Localization**: UI in Simplified Chinese; amounts as ¥1,234.56; dates as 12月12日.
-14. **Design**: mobile-first (390px base), bottom tab nav, large amount font, red/green for expense/income, touch targets ≥44px.
+10. **GitHub Pages**: all asset references relative (`./css/style.css`), never absolute (`/css/...`). After path changes, test once under a simulated subpath.
+11. **Data safety**: any ledger schema change requires migration logic (auto-upgrade old data) + record the schema version in `PROJECT_HANDOFF.md`.
+12. **Localization**: UI in Simplified Chinese; amounts as ¥1,234.56; dates as 12月12日.
+13. **Design**: mobile-first (390px base), bottom tab nav, large amount font, red/green for expense/income, touch targets ≥44px.
 
 ## Skills
-15. **frontend-design** (`C:\Users\jo\.lmstudio\skills\frontend-design\SKILL.md`): read before visual/UI redesign work.
-16. **superpowers** (installed globally): read selectively, not all —
+14. **frontend-design**: read before visual/UI redesign work.
+15. **superpowers**: read selectively, not all —
     - New feature: brainstorming + writing-plans approach (clarify goal, plan first).
     - Bug: systematic-debugging (find root cause, don't guess).
     - Before claiming done: verification-before-completion.
-    - test-driven-development: only after M6 if a test framework is added.
-    - Skip Claude Code-only skills (dispatching-parallel-agents, using-git-worktrees, subagent-driven-development) — mechanisms unavailable here. Small changes skip the heavy flow.
+    - test-driven-development: if a test framework is added.
+    - Skip Claude Code-only skills (dispatching-parallel-agents, using-git-worktrees, subagent-driven-development) — mechanisms unavailable here.
 
 ## Context Watchdog
-17. Estimate context size proactively (each file read/edit/screenshot/long explanation ≈ +2–6k tokens; resets after user compacts). At ~50k: remind the user to update the handoff soon. At ~70k or after a big task: propose the "graduation ceremony" — update `PROJECT_HANDOFF.md`, then suggest a new chat (old chats persist in the sidebar). LM Studio's displayed count is authoritative; this estimate is rough.
+16. Estimate context size proactively (each file read/edit/screenshot/long explanation ≈ +2–6k tokens; resets after user compacts). At ~50k: remind the user to update the handoff soon. At ~70k or after a big task: propose the "graduation ceremony" — update `PROJECT_HANDOFF.md`, then suggest a new chat.
 
 ## Test Hooks (single source; handoff does not repeat)
-18. Defined in `testHooks` at the end of js/app.js: `#add` add entry / `#demo` demo mode / `#cat` category manager / `#me`, `#account` tabs / `#light`, `#dark` force theme / `#chart`, `#chartdemo`, `#chartdetail`, `#chart6m`, `#chartyear` charts / `#budget`, `#budgetcatsheet`, `#budgetpage`, `#budgetwarn` budget / `#backup`, `#about` dialogs / `#flowbudget`, `#flowbot` flow page / `#tabacc` account tabbar / `#asset` asset overview / `#shop`, `#shopstar` shop / `#sound` sound / `#egg` easter-egg review / `#pull` pull-to-refresh / `#smoke` smoke test (writes result to `#smokeResult` DOM, check via `--dump-dom`) / `#measure` layout measurement.
+17. Defined in `testHooks` at the end of js/app.js: `#add` add entry / `#demo` demo mode / `#cat` category manager / `#me`, `#account` tabs / `#light`, `#dark` force theme / `#chart`, `#chartdemo`, `#chartdetail`, `#chart6m`, `#chartyear` charts / `#budget`, `#budgetcatsheet`, `#budgetpage`, `#budgetwarn` budget / `#backup`, `#about` dialogs / `#flowbudget`, `#flowbot` flow page / `#tabacc` account tabbar / `#asset` asset overview / `#shop`, `#shopstar` shop / `#sound` sound / `#egg` easter-egg review / `#pull` pull-to-refresh / `#smoke` smoke test (writes result to `#smokeResult` DOM, check via `--dump-dom`) / `#measure` layout measurement.
