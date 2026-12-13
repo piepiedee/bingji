@@ -492,9 +492,7 @@ function showPage(pageId) {
   if (pageId === 'page-me') renderMe();
   if (pageId === 'page-budget') renderBudget();
   if (pageId === 'page-account') renderAccount();
-  // 分类管理是子页面，不显示「记一笔」悬浮按钮，避免界面拥挤
-  var fab = document.getElementById('fabAdd');
-  if (fab) fab.hidden = (pageId === 'page-cat');
+  // 「记一笔」已内置 tabbar 凸起按钮，任何页面都可见，无需隐藏逻辑
 }
 
 (function initTabs() {
@@ -640,7 +638,16 @@ function openBudgetSheet(catId) {
     if (isNaN(v) || v < 0) v = 0;
     if (budgetEditTarget) {
       setCatBudget(budgetEditTarget, v);
-      showToast(v > 0 ? '分类预算设好啦，饼饼盯着它喵 🎯' : '已清除该分类预算');
+      // 保存后检查大类合计是否超总预算，超了就温油提醒一句
+      var tBudget = getBudget();
+      var cSum = 0;
+      var cAll = getCatBudgets();
+      Object.keys(cAll).forEach(function (k) { cSum += parseFloat(cAll[k]) || 0; });
+      if (v > 0 && tBudget > 0 && cSum > tBudget) {
+        showToast('设好啦～不过大类合计 ¥' + fmtMoney(cSum) + ' 超过总预算 ¥' + fmtMoney(tBudget) + ' 了喵 ⚠️');
+      } else {
+        showToast(v > 0 ? '分类预算设好啦，饼饼盯着它喵 🎯' : '已清除该分类预算');
+      }
     } else if (v > 0) {
       localStorage.setItem(BUDGET_KEY, String(v));
       showToast('预算设好啦，饼饼盯着你喵 🎯');
@@ -717,6 +724,14 @@ function renderBudget() {
   // --- 大类预算 ---
   html += '<div class="chart-card">'
         + '<div class="chart-card-title">大类预算 <span class="chart-card-hint">点分类设置 / 修改</span></div>';
+
+  // 软提醒：大类预算合计超过总预算时提示（不强制拦截，两者是独立目标）
+  var catSum = 0;
+  Object.keys(catBudgets).forEach(function (k) { catSum += parseFloat(catBudgets[k]) || 0; });
+  if (total > 0 && catSum > total) {
+    html += '<div class="budget-warn">⚠️ 大类预算合计 ¥' + fmtMoney(catSum) + ' 超过了总预算 ¥' + fmtMoney(total)
+          + '。不强制，但饼饼建议你捋一捋喵～</div>';
+  }
   if (rows.length === 0) {
     html += '<div class="budget-none-hint">还没有分类预算喵。点下面的大类，给常花的类别设个上限吧：</div>';
     topCats(data, 'expense').forEach(function (c) {
@@ -1744,6 +1759,43 @@ function renderSheetCats() {
   }
 }
 
+// ---------- 计算器式数字键盘：只操作 #inputAmount 的值，保存逻辑不变 ----------
+function initKeypad() {
+  var keypad = document.getElementById('keypad');
+  var input = document.getElementById('inputAmount');
+  if (!keypad || !input) return;
+  keypad.addEventListener('click', function (e) {
+    var btn = e.target.closest ? e.target.closest('button.key') : null;
+    if (!btn) return;
+    var k = btn.dataset.key;
+    if (k === 'done') {
+      var save = document.getElementById('btnSave');
+      if (save) save.click();
+      return;
+    }
+    var v = input.value || '';
+    var dot = v.indexOf('.');
+    var decLen = dot === -1 ? 0 : v.length - dot - 1; // 当前小数位数
+    if (k === 'back') {
+      v = v.slice(0, -1);
+    } else if (k === 'clear') {
+      v = '';
+    } else if (k === '.') {
+      if (dot === -1) v = (v === '' ? '0' : v) + '.';
+    } else if (k === '00') {
+      // 只在还没有小数、且末位不是小数点时补两个 0（如 12 → 1200）
+      if (v !== '' && v.slice(-1) !== '.' && dot === -1) v += '00';
+    } else {
+      // 数字键：小数最多 2 位，整数最多 7 位
+      if (decLen >= 2) return;
+      var intLen = dot === -1 ? v.length : dot;
+      if (intLen >= 7) return;
+      v = (v === '0') ? k : v + k;
+    }
+    input.value = v;
+  });
+}
+
 (function initSheet() {
   var fab = document.getElementById('fabAdd');
   var btnCancel = document.getElementById('btnCancel');
@@ -1754,6 +1806,7 @@ function renderSheetCats() {
   var inputNote = document.getElementById('inputNote');
 
   if (fab) fab.addEventListener('click', function () { openSheet(null); });
+  initKeypad();
   var accBtn = document.getElementById('btnSheetAcc');
   if (accBtn) accBtn.addEventListener('click', openAccPickSheet);
   if (btnCancel) btnCancel.addEventListener('click', closeSheet);
@@ -2485,6 +2538,20 @@ renderFlow();
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
     showPage('page-budget');
     renderBudget();
+  } else if (hash === '#budgetwarn') {
+    // 测试钩子：总预算 1000 < 大类合计 1700，验证超预算软提醒条
+    localStorage.setItem(BUDGET_KEY, '1000');
+    localStorage.setItem(BUDGET_CAT_KEY, JSON.stringify({ c_food: 800, c_transport: 300, c_shopping: 600 }));
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-budget');
+    renderBudget();
+  } else if (hash === '#tabacc') {
+    // 测试钩子：开启账户功能 + 演示数据 + 流水页，验证 6 槽 tabbar（+ 号排第 4）
+    if (!accountOn()) localStorage.setItem(ACCOUNT_ON_KEY, '1');
+    syncAccountTab();
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-flow');
+    renderFlow();
   } else if (hash === '#backup') {
     openBackupSheet();
   } else if (hash === '#about') {

@@ -150,21 +150,23 @@ body {
   text-align: center;
 }
 
+/* 星期面板：与月/日同排，卡片底 + 橘色字，保持翻页牌风格 */
 .flip-week {
-  margin-top: 2px;
-  text-align: center;
-  font-size: 9px;
-  font-weight: 600;
-  color: #fff;
+  min-width: 26px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
+  color: var(--primary);
   letter-spacing: 1px;
+  text-align: center;
 }
 
 /* ---------- 内容区 ---------- */
 .pages {
   flex: 1;
   overflow-y: auto;
-  /* 底部留白要盖住 tabbar(约62px) + FAB(顶到152px)，否则最后一笔账会被 + 号压住 */
-  padding: 4px 16px 172px;
+  /* 底部留白盖住 tabbar(约62px) + 一点余量，+ 号已内置 tabbar 不再额外占高 */
+  padding: 4px 16px 96px;
 }
 
 .page { display: none; }
@@ -212,27 +214,28 @@ body {
   color: var(--sub);
 }
 
-/* ---------- 记一笔 悬浮按钮 ---------- */
-.fab {
-  position: absolute;
-  right: 20px;
-  bottom: 96px;
-  z-index: 11;
-  width: 56px;
-  height: 56px;
+/* ---------- 记一笔：tab 栏中央凸起按钮 ---------- */
+.tab-add {
+  flex: 1;
+  align-self: center;
+  /* 负 margin 让圆钮凸出 tabbar 上沿，形成“中间凸起”的视觉焦点 */
+  margin-top: -20px;
+  width: 52px;
+  height: 52px;
   border: none;
   border-radius: 50%;
-  background: var(--primary);
+  background: linear-gradient(135deg, #ffbe4d, var(--primary));
   color: #fff;
-  font-size: 28px;
+  font-size: 26px;
   line-height: 1;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(245, 166, 35, 0.35);
+  box-shadow: 0 4px 14px rgba(245, 166, 35, 0.45);
+  font-family: inherit;
 }
 
-.fab:active { transform: scale(0.94); }
+.tab-add:active { transform: scale(0.94); }
 
-.fab:focus-visible {
+.tab-add:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
 }
@@ -280,7 +283,7 @@ body {
 .toast {
   position: absolute;
   left: 50%;
-  bottom: 170px;
+  bottom: 110px;
   transform: translateX(-50%) translateY(8px);
   background: rgba(63, 63, 70, 0.92);
   color: #fff;
@@ -411,12 +414,62 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* 计算器式数字键盘：3×4 键位，参考主流记账 App 布局 */
+.keypad {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin: 14px 2px 4px;
+}
+
+.keypad .key {
+  height: 44px;
+  border: none;
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.08s;
+}
+
+.keypad .key:active { transform: scale(0.94); }
+
+.keypad .key-fn {
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 16px;
+}
+
+.keypad .key-done {
+  background: var(--primary);
+  color: #fff;
+  font-size: 15px;
+  font-weight: 700;
+  box-shadow: 0 3px 10px rgba(245, 166, 35, 0.35);
+}
+
+.keypad .key:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+
 .sheet-amount input::placeholder { color: var(--line); }
 
 /* 去掉数字输入框上下小箭头 */
 .sheet-amount input::-webkit-outer-spin-button,
 .sheet-amount input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .sheet-amount input[type="number"] { -moz-appearance: textfield; appearance: textfield; }
+
+/* 大类预算合计超总预算的软提醒条 */
+.budget-warn {
+  background: rgba(224, 92, 78, 0.08);
+  color: var(--expense);
+  font-size: 12px;
+  line-height: 1.5;
+  padding: 8px 10px;
+  border-radius: 8px;
+  margin-bottom: 10px;
+}
 
 .sheet-label {
   font-size: 13px;
@@ -1128,9 +1181,6 @@ body {
   color: var(--primary);
   font-weight: 700;
 }
-
-/* 图表页底部留白，避免 FAB 遮住 12 月柱子 */
-#chartBody { padding-bottom: 76px; }
 
 .trend-bars {
   display: flex;

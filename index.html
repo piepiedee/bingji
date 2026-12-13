@@ -23,8 +23,8 @@
           <div class="flip-panels">
             <div class="flip-panel"><span class="flip-month" id="flipMonth">··</span></div>
             <div class="flip-panel"><span class="flip-day" id="flipDay">··</span></div>
+            <div class="flip-panel"><span class="flip-week" id="flipWeek">···</span></div>
           </div>
-          <div class="flip-week" id="flipWeek">···</div>
         </div>
       </div>
     </header>
@@ -131,9 +131,6 @@
 
     </main>
 
-    <!-- 记一笔 悬浮按钮 -->
-    <button class="fab" id="fabAdd" aria-label="记一笔">＋</button>
-
     <!-- 记一笔 半屏表单 -->
     <div class="sheet-mask" id="sheetMask"></div>
     <section class="sheet" id="sheet" aria-label="记一笔" aria-hidden="true">
@@ -147,7 +144,7 @@
       </div>
       <div class="sheet-amount">
         <span class="amount-sign">¥</span>
-        <input type="number" inputmode="decimal" id="inputAmount" placeholder="0.00" min="0.01" step="0.01" aria-label="金额">
+        <input type="number" inputmode="decimal" id="inputAmount" placeholder="0.00" min="0.01" step="0.01" readonly aria-label="金额">
         <button class="acc-pick-btn" id="btnSheetAcc" type="button" hidden>💳 不挂钩</button>
       </div>
       <div class="sheet-label-row">
@@ -156,6 +153,21 @@
       </div>
       <div class="cat-grid" id="catGrid"></div>
       <div class="subcat-row" id="subCatRow" hidden></div>
+      <!-- 计算器式数字键盘（参考记账 App 经典布局：3×4 键位，右列功能键 + 完成键） -->
+      <div class="keypad" id="keypad" aria-label="数字键盘">
+        <button class="key" data-key="7" type="button">7</button>
+        <button class="key" data-key="8" type="button">8</button>
+        <button class="key" data-key="9" type="button">9</button>
+        <button class="key key-fn" data-key="back" type="button" aria-label="退格">⌫</button>
+        <button class="key" data-key="4" type="button">4</button>
+        <button class="key" data-key="5" type="button">5</button>
+        <button class="key" data-key="6" type="button">6</button>
+        <button class="key key-fn" data-key="clear" type="button" aria-label="清空">C</button>
+        <button class="key" data-key="." type="button">.</button>
+        <button class="key" data-key="0" type="button">0</button>
+        <button class="key" data-key="00" type="button">00</button>
+        <button class="key key-done" data-key="done" type="button">完成</button>
+      </div>
       <div class="sheet-row">
         <label for="inputDate">日期</label>
         <input type="date" id="inputDate">
@@ -262,6 +274,8 @@
       <button class="tab" data-page="page-account" id="tabAccount" hidden>
         <span class="tab-icon" aria-hidden="true">💳</span><span class="tab-label">账户</span>
       </button>
+      <!-- 记一笔：tab 栏中央凸起按钮（账户关闭时排第 3，开启后排第 4） -->
+      <button class="tab-add" id="fabAdd" type="button" aria-label="记一笔">＋</button>
       <button class="tab" data-page="page-budget">
         <span class="tab-icon" aria-hidden="true">🎯</span><span class="tab-label">预算</span>
       </button>
