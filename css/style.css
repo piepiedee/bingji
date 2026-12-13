@@ -1954,3 +1954,33 @@ body {
   padding: 16px 0;
   line-height: 1.6;
 }
+
+/* ---------- 下拉刷新指示器（流水页顶部） ---------- */
+.pull-refresh {
+  height: 0;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--sub);
+  font-size: 13px;
+  transition: height 0.2s ease;
+}
+.pull-refresh.ready { color: var(--primary); font-weight: 700; }
+.pull-refresh.refreshing { color: var(--primary); }
+.pull-spinner {
+  display: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--primary-soft);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: pullSpin 0.8s linear infinite;
+}
+.pull-refresh.refreshing .pull-spinner { display: inline-block; }
+@keyframes pullSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .pull-spinner { animation: none; }
+  .pull-refresh { transition: none; }
+}

@@ -966,6 +966,60 @@ function syncSheetAccBtn() {
   btn.innerHTML = a ? (a.icon + ' ' + escapeHtml(a.name)) : '💳 不挂钩';
 }
 
+// ---------- 下拉刷新（仅流水页） ----------
+var pullState = { startY: 0, dist: 0, active: false };
+function pullReset() {
+  var ind = document.getElementById('pullRefresh');
+  if (!ind) return;
+  ind.style.height = '0px';
+  ind.classList.remove('ready', 'refreshing');
+  var t = ind.querySelector('.pull-text');
+  if (t) t.textContent = '下拉刷新';
+}
+function pullDoRefresh() {
+  var ind = document.getElementById('pullRefresh');
+  if (!ind) return;
+  ind.style.height = '48px';
+  ind.classList.add('refreshing');
+  var t = ind.querySelector('.pull-text');
+  if (t) t.textContent = '刷新中…';
+  setTimeout(function () {
+    renderFlow();
+    pullReset();
+    showToast('刷新成功，账本最新啦 🐾');
+  }, 600);
+}
+(function initPullRefresh() {
+  var pages = document.querySelector('.pages');
+  var flow = document.getElementById('page-flow');
+  var ind = document.getElementById('pullRefresh');
+  if (!pages || !flow || !ind) return;
+  pages.addEventListener('touchstart', function (e) {
+    if (!flow.classList.contains('active')) return;
+    if (pages.scrollTop > 0) return;
+    pullState.startY = e.touches[0].clientY;
+    pullState.dist = 0;
+    pullState.active = true;
+  }, { passive: true });
+  pages.addEventListener('touchmove', function (e) {
+    if (!pullState.active) return;
+    var dy = e.touches[0].clientY - pullState.startY;
+    if (dy <= 0 || pages.scrollTop > 0) { pullReset(); pullState.active = false; return; }
+    pullState.dist = Math.min(dy * 0.5, 90);
+    ind.style.height = pullState.dist + 'px';
+    var ready = pullState.dist >= 60;
+    ind.classList.toggle('ready', ready);
+    var t = ind.querySelector('.pull-text');
+    if (t) t.textContent = ready ? '松开刷新 🐾' : '下拉刷新';
+  }, { passive: true });
+  pages.addEventListener('touchend', function () {
+    if (!pullState.active) return;
+    pullState.active = false;
+    if (pullState.dist >= 60) pullDoRefresh();
+    else pullReset();
+  });
+})();
+
 // ---------- 随机彩蛋：饼饼偶尔多嘴一句 ----------
 var EGG_KEY = 'bingji_eggs';
 var EASTER_EGGS = [
@@ -2508,6 +2562,12 @@ renderFlow();
       openSheet(null);
       openAccPickSheet();
     }
+  } else if (hash === '#pull') {
+    // 测试钩子：演示数据 + 流水页 + 直接触发一次刷新动画（看指示器样式）
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    showPage('page-flow');
+    renderFlow();
+    pullDoRefresh();
   } else if (hash === '#egg') {
     // 测试钩子：预置几条彩蛋 + 打开彩蛋回顾
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
