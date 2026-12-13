@@ -139,7 +139,7 @@ function dateStr(d) {
 
 function todayStr() { return dateStr(new Date()); }
 
-var DEMO_VERSION = 3; // 演示数据版本：旧版本缓存自动重建（v3：分类丰富版）
+var DEMO_VERSION = 4; // 演示数据版本：旧版本缓存自动重建（v4：补去年记录，趋势图切年份不空）
 
 function buildDemoLedger() {
   var cats = defaultCategories();
@@ -187,7 +187,15 @@ function buildDemoLedger() {
     ['c_shopping_daily', 36, 10, '示例：洗衣液'],
     ['c_parttime', 800, 13, '示例：周末猫咖兼职'],
     ['c_redpack', 88.88, 9, '示例：长辈红包'],
-    ['c_fun_sport', 99, 16, '示例：健身房月卡']
+    ['c_fun_sport', 99, 16, '示例：健身房月卡'],
+    // 去年（上一年）的零星记录：让趋势图切换年份时有数据可看
+    ['c_salary', 11500, 395, '示例：去年工资'],
+    ['c_housing', 2500, 390, '示例：房租（演示）'],
+    ['c_food_group', 180, 380, '示例：年底聚餐'],
+    ['c_shopping', 320, 375, '示例：冬天买外套'],
+    ['c_fun', 60, 370, '示例：演唱会门票'],
+    ['c_salary', 11500, 360, '示例：去年12月工资'],
+    ['c_transport', 12, 365, '示例：地铁']
   ];
   var catTypeMap = {};
   cats.forEach(function (c) { catTypeMap[c.id] = c.type; });
@@ -1623,8 +1631,38 @@ function renderIconGrid() {
 // ---------- M4 图表 ----------
 var CHART_COLORS = ['#F5A623', '#E8834A', '#C9453A', '#8A6DBA', '#4A90D9', '#3A9A5C', '#D9A6C9', '#9C948A'];
 
+// 图表升级状态：构成范围 / 展开的大类 / 小类排序 / 趋势年份
+var donutRange = 'month';   // month | 3m | 6m | 12m | year | all
+var donutOpenCat = null;    // 当前展开的大类名（null = 收起）
+var donutSort = 'amount';   // amount | time
+var trendYear = null;       // 趋势图年份，null = 跟随当前年
+var trendLastYear = null;   // 上次渲染的年份（控制默认滚动位置只在换年时重置）
+
 // 账目日期 'YYYY-MM-DD' → 月份 'YYYY-MM'
 function monthKeyOf(dateStr) { return dateStr.slice(0, 7); }
+
+// 范围 → { from, to, label }；from/to 为 'YYYY-MM' 字符串（全部时 null），字典序比较即可
+function chartRangeMonths(range, now) {
+  var y = now.getFullYear(), m = now.getMonth();
+  var thisKey = y + '-' + pad2(m + 1);
+  if (range === 'month') return { from: thisKey, to: thisKey, label: '本月' };
+  if (range === 'year') return { from: y + '-01', to: thisKey, label: '今年' };
+  if (range === 'all') return { from: null, to: null, label: '全部' };
+  var n = parseInt(range, 10);
+  var d = new Date(y, m - (n - 1), 1);
+  return { from: d.getFullYear() + '-' + pad2(d.getMonth() + 1), to: thisKey, label: '近' + n + '月' };
+}
+
+// 账目所属大类名（小类归到父级）
+function topCatName(data, categoryId) {
+  var c = catById(data, categoryId);
+  if (!c) return '其他';
+  if (c.parentId) {
+    var p = catById(data, c.parentId);
+    return p ? p.name : c.name;
+  }
+  return c.name;
+}
 
 function renderChart() {
   var data = loadAll();
@@ -1640,24 +1678,17 @@ function renderChart() {
   body.hidden = false;
 
   var now = new Date();
-  var pad = function (n) { return String(n).padStart(2, '0'); };
-  var thisMonth = now.getFullYear() + '-' + pad(now.getMonth() + 1);
+  var rg = chartRangeMonths(donutRange, now);
 
-  // --- 本月支出构成（小类归到大类）---
+  // --- 支出构成（小类归到大类，按范围筛选）---
   var byCat = {};
   var totalExp = 0;
   data.records.forEach(function (r) {
-    if (r.type !== 'expense' || monthKeyOf(r.date) !== thisMonth) return;
-    var c = catById(data, r.categoryId);
-    var name = '其他';
-    if (c) {
-      if (c.parentId) {
-        var p = catById(data, c.parentId);
-        name = p ? p.name : c.name;
-      } else {
-        name = c.name;
-      }
-    }
+    if (r.type !== 'expense') return;
+    var k = monthKeyOf(r.date);
+    if (rg.from && k < rg.from) return;
+    if (rg.to && k > rg.to) return;
+    var name = topCatName(data, r.categoryId);
     byCat[name] = (byCat[name] || 0) + r.amount;
     totalExp += r.amount;
   });
@@ -1665,10 +1696,12 @@ function renderChart() {
   var items = Object.keys(byCat).map(function (k) { return { name: k, amount: byCat[k] }; });
   items.sort(function (a, b) { return b.amount - a.amount; });
 
+  var labelEl = document.getElementById('donutLabel');
+  if (labelEl) labelEl.textContent = rg.label + '支出';
   var totalEl = document.getElementById('donutTotal');
   if (totalEl) totalEl.textContent = '¥' + fmtMoney(totalExp);
 
-  // 环形图：r=15.9155 时周长正好 100，dasharray 直接用百分比
+  // 环形图：r=15.9155 时周长正好 100，dasharray 直接用百分比；色块可点开展开明细
   var svg = document.getElementById('donutSvg');
   if (svg) {
     var segs = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="5.5"></circle>';
@@ -1676,10 +1709,11 @@ function renderChart() {
     items.forEach(function (it, i) {
       var pct = totalExp > 0 ? it.amount / totalExp * 100 : 0;
       if (pct <= 0) return;
-      segs += '<circle cx="21" cy="21" r="15.9155" fill="none"'
+      segs += '<circle class="donut-seg' + (donutOpenCat === it.name ? ' seg-active' : '') + '" cx="21" cy="21" r="15.9155" fill="none"'
             + ' stroke="' + CHART_COLORS[i % CHART_COLORS.length] + '" stroke-width="5.5"'
             + ' stroke-dasharray="' + pct.toFixed(2) + ' ' + (100 - pct).toFixed(2) + '"'
-            + ' stroke-dashoffset="' + (25 - cum).toFixed(2) + '"></circle>';
+            + ' stroke-dashoffset="' + (25 - cum).toFixed(2) + '"'
+            + ' data-cat="' + escapeHtml(it.name) + '"></circle>';
       cum += pct;
     });
     svg.innerHTML = segs;
@@ -1689,20 +1723,32 @@ function renderChart() {
   if (legend) {
     legend.innerHTML = items.map(function (it, i) {
       var pct = totalExp > 0 ? (it.amount / totalExp * 100) : 0;
-      return '<div class="legend-row">'
+      var open = donutOpenCat === it.name;
+      return '<div class="legend-row' + (open ? ' legend-open' : '') + '" data-cat="' + escapeHtml(it.name) + '" role="button" tabindex="0">'
            + '<span class="legend-dot" style="background:' + CHART_COLORS[i % CHART_COLORS.length] + '"></span>'
-           + '<span class="legend-name">' + it.name + '</span>'
+           + '<span class="legend-name">' + escapeHtml(it.name) + '</span>'
            + '<span class="legend-pct">' + pct.toFixed(1) + '%</span>'
            + '<span class="legend-amt">¥' + fmtMoney(it.amount) + '</span>'
+           + '<span class="legend-caret" aria-hidden="true">' + (open ? '▾' : '▸') + '</span>'
            + '</div>';
     }).join('');
   }
+  renderDonutDetail(data, rg);
 
-  // --- 近 6 个月收支柱状 ---
+  // --- 收支趋势：自然年 12 个月，横滑，默认当前月为最右列 ---
+  var ty = trendYear || now.getFullYear();
+  var minYear = ty;
+  data.records.forEach(function (r) {
+    var y = parseInt(r.date.slice(0, 4), 10);
+    if (y < minYear) minYear = y;
+  });
+  if (ty < minYear) ty = minYear;
+  if (ty > now.getFullYear()) ty = now.getFullYear();
+  trendYear = ty;
+
   var months = [];
-  for (var i = 5; i >= 0; i--) {
-    var d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    months.push({ key: d.getFullYear() + '-' + pad(d.getMonth() + 1), label: (d.getMonth() + 1) + '月', exp: 0, inc: 0 });
+  for (var i = 0; i < 12; i++) {
+    months.push({ key: ty + '-' + pad2(i + 1), label: (i + 1) + '月', exp: 0, inc: 0 });
   }
   data.records.forEach(function (r) {
     var k = monthKeyOf(r.date);
@@ -1716,12 +1762,21 @@ function renderChart() {
     if (m.exp > maxVal) maxVal = m.exp;
     if (m.inc > maxVal) maxVal = m.inc;
   });
+  var yearLabel = document.getElementById('trendYearLabel');
+  if (yearLabel) yearLabel.textContent = ty + '年';
+  var prevBtn = document.getElementById('trendPrev');
+  var nextBtn = document.getElementById('trendNext');
+  if (prevBtn) prevBtn.disabled = ty <= minYear;
+  if (nextBtn) nextBtn.disabled = ty >= now.getFullYear();
+
   var trend = document.getElementById('trendChart');
   if (trend) {
-    trend.innerHTML = months.map(function (m) {
+    var isNow = ty === now.getFullYear();
+    trend.innerHTML = months.map(function (m, idx) {
       var hExp = Math.max(2, Math.round(m.exp / maxVal * 80));
       var hInc = Math.max(2, Math.round(m.inc / maxVal * 80));
-      return '<div class="trend-col">'
+      var isCur = isNow && idx === now.getMonth();
+      return '<div class="trend-col' + (isCur ? ' trend-col-now' : '') + '">'
            + '<div class="trend-bars">'
            + '<div class="bar bar-exp" style="height:' + hExp + 'px" title="支出 ¥' + fmtMoney(m.exp) + '"></div>'
            + '<div class="bar bar-inc" style="height:' + hInc + 'px" title="收入 ¥' + fmtMoney(m.inc) + '"></div>'
@@ -1729,8 +1784,124 @@ function renderChart() {
            + '<div class="trend-label">' + m.label + '</div>'
            + '</div>';
     }).join('');
+    // 默认位置只在换年时重置：当年 → 当前月贴最右；历史年 → 滑到 12 月
+    var sc = document.getElementById('trendScroll');
+    if (sc && trendLastYear !== ty) {
+      var colW = 64; // 列宽 56 + 间距 8（与 CSS 一致）
+      var targetIdx = isNow ? now.getMonth() : 11;
+      sc.scrollLeft = Math.max(0, (targetIdx + 1) * colW - sc.clientWidth);
+      trendLastYear = ty;
+    }
   }
 }
+
+// 展开大类的下钻明细：小类聚合，支持按金额 / 按最近时间排序
+function renderDonutDetail(data, rg) {
+  var box = document.getElementById('donutDetail');
+  if (!box) return;
+  if (!donutOpenCat) { box.hidden = true; box.innerHTML = ''; return; }
+  var subs = {};
+  data.records.forEach(function (r) {
+    if (r.type !== 'expense') return;
+    var k = monthKeyOf(r.date);
+    if (rg.from && k < rg.from) return;
+    if (rg.to && k > rg.to) return;
+    if (topCatName(data, r.categoryId) !== donutOpenCat) return;
+    var c = catById(data, r.categoryId);
+    var name = c ? c.name : '其他';
+    if (!subs[name]) subs[name] = { amount: 0, count: 0, last: '' };
+    subs[name].amount += r.amount;
+    subs[name].count++;
+    if (r.date > subs[name].last) subs[name].last = r.date;
+  });
+  var rows = Object.keys(subs).map(function (k) {
+    return { name: k, amount: subs[k].amount, count: subs[k].count, last: subs[k].last };
+  });
+  if (donutSort === 'time') {
+    rows.sort(function (a, b) { return a.last < b.last ? 1 : a.last > b.last ? -1 : b.amount - a.amount; });
+  } else {
+    rows.sort(function (a, b) { return b.amount - a.amount; });
+  }
+  var total = 0;
+  rows.forEach(function (r) { total += r.amount; });
+  var html = '<div class="detail-head">'
+    + '<span class="detail-title">' + escapeHtml(donutOpenCat) + ' · 小类明细</span>'
+    + '<span class="detail-sort">'
+    + '<button type="button" class="sort-btn' + (donutSort === 'amount' ? ' active' : '') + '" data-sort="amount">按金额</button>'
+    + '<button type="button" class="sort-btn' + (donutSort === 'time' ? ' active' : '') + '" data-sort="time">按时间</button>'
+    + '</span></div>';
+  if (!rows.length) {
+    html += '<div class="detail-empty">这个范围内还没有明细喵 🐾</div>';
+  } else {
+    html += rows.map(function (r) {
+      var pct = total > 0 ? (r.amount / total * 100) : 0;
+      var meta = r.count + '笔';
+      if (donutSort === 'time' && r.last) meta += ' · 最近 ' + r.last.slice(5).replace('-', '/');
+      return '<div class="detail-row">'
+        + '<span class="detail-name">' + escapeHtml(r.name) + '</span>'
+        + '<span class="detail-meta">' + meta + '</span>'
+        + '<span class="detail-bar"><i style="width:' + pct.toFixed(1) + '%"></i></span>'
+        + '<span class="detail-amt">¥' + fmtMoney(r.amount) + '</span>'
+        + '</div>';
+    }).join('');
+  }
+  box.innerHTML = html;
+  box.hidden = false;
+}
+
+// 图表交互：范围 pills / 图例与色块展开 / 明细排序 / 年份切换（事件委托，只绑一次）
+(function initChartEvents() {
+  var rangeBox = document.getElementById('donutRange');
+  if (rangeBox) {
+    rangeBox.addEventListener('click', function (e) {
+      var btn = e.target.closest('.range-pill');
+      if (!btn) return;
+      donutRange = btn.getAttribute('data-range');
+      donutOpenCat = null; // 换范围时收起已展开项
+      Array.prototype.forEach.call(rangeBox.querySelectorAll('.range-pill'), function (p) {
+        p.classList.toggle('active', p === btn);
+      });
+      renderChart();
+    });
+  }
+  function toggleCat(cat) {
+    donutOpenCat = (donutOpenCat === cat) ? null : cat;
+    renderChart();
+  }
+  var legend = document.getElementById('donutLegend');
+  if (legend) {
+    legend.addEventListener('click', function (e) {
+      var row = e.target.closest('.legend-row');
+      if (row) toggleCat(row.getAttribute('data-cat'));
+    });
+  }
+  var svg = document.getElementById('donutSvg');
+  if (svg) {
+    svg.addEventListener('click', function (e) {
+      var seg = e.target.closest('.donut-seg');
+      if (seg) toggleCat(seg.getAttribute('data-cat'));
+    });
+  }
+  var detail = document.getElementById('donutDetail');
+  if (detail) {
+    detail.addEventListener('click', function (e) {
+      var btn = e.target.closest('.sort-btn');
+      if (!btn) return;
+      donutSort = btn.getAttribute('data-sort');
+      renderChart();
+    });
+  }
+  var prev = document.getElementById('trendPrev');
+  var next = document.getElementById('trendNext');
+  if (prev) prev.addEventListener('click', function () {
+    trendYear = (trendYear || new Date().getFullYear()) - 1;
+    renderChart();
+  });
+  if (next) next.addEventListener('click', function () {
+    trendYear = (trendYear || new Date().getFullYear()) + 1;
+    renderChart();
+  });
+})();
 
 // ---------- 首次渲染 + 测试钩子 ----------
 renderFlow();
@@ -1834,6 +2005,34 @@ renderFlow();
     }
     showPage('page-chart');
     renderChart();
+  } else if (hash === '#chartdetail') {
+    // 测试钩子：演示数据 + 近6月范围 + 展开第一个大类的下钻明细
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    showPage('page-chart');
+    donutRange = '6m';
+    Array.prototype.forEach.call(document.querySelectorAll('#donutRange .range-pill'), function (p) {
+      p.classList.toggle('active', p.getAttribute('data-range') === '6m');
+    });
+    renderChart();
+    var firstSeg = document.querySelector('#donutSvg .donut-seg');
+    if (firstSeg) { donutOpenCat = firstSeg.getAttribute('data-cat'); renderChart(); }
+  } else if (hash === '#chart6m') {
+    // 测试钩子：演示数据 + 近6月范围（不展开明细）
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    showPage('page-chart');
+    donutRange = '6m';
+    Array.prototype.forEach.call(document.querySelectorAll('#donutRange .range-pill'), function (p) {
+      p.classList.toggle('active', p.getAttribute('data-range') === '6m');
+    });
+    renderChart();
+  } else if (hash === '#chartyear') {
+    // 测试钩子：演示数据 + 趋势图切到上一年
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    showPage('page-chart');
+    trendYear = new Date().getFullYear() - 1;
+    renderChart();
+    var ts = document.getElementById('trendScroll');
+    if (ts && ts.scrollIntoView) ts.scrollIntoView({ block: 'center' });
   } else if (hash === '#confirm') {
     // 测试钩子：演示数据 + 流水页 + 弹出删除二次确认弹窗
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
@@ -1855,5 +2054,25 @@ renderFlow();
       if (row) row.style.transform = 'translateX(-' + SWIPE_ZONE_W + 'px)';
       activeSwipe = first;
     }
+  } else if (hash === '#dbg') {
+    // 临时调试：把布局度量写进页面，配合 --dump-dom 排查右缘裁切
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-chart');
+    renderChart();
+    var m = {
+      innerWidth: window.innerWidth,
+      dpr: window.devicePixelRatio,
+      docScrollW: document.documentElement.scrollWidth,
+      docClientW: document.documentElement.clientWidth,
+      appRect: (function () { var r = document.querySelector('.app').getBoundingClientRect(); return [r.left, r.width]; })(),
+      topbar: (function () { var t = document.querySelector('.topbar'); return [t.scrollWidth, t.clientWidth]; })(),
+      flipcal: (function () { var f = document.querySelector('.flip-cal'); if (!f) return null; var r = f.getBoundingClientRect(); return [r.left, r.right, r.width]; })(),
+      pages: (function () { var p = document.querySelector('.pages'); return [p.scrollWidth, p.clientWidth]; })(),
+      topbarKids: Array.prototype.map.call(document.querySelector('.topbar').children, function (k) { var r = k.getBoundingClientRect(); return [k.className || k.tagName, Math.round(r.left), Math.round(r.right)]; })
+    };
+    var pre = document.createElement('pre');
+    pre.id = 'dbgout';
+    pre.textContent = JSON.stringify(m);
+    document.body.appendChild(pre);
   }
 })();

@@ -68,19 +68,39 @@
         </div>
         <div id="chartBody" hidden>
           <div class="chart-card">
-            <div class="chart-card-title">本月支出构成</div>
+            <div class="chart-card-title chart-title-row">
+              <span>支出构成</span>
+              <div class="range-pills" id="donutRange" aria-label="时间范围">
+                <button class="range-pill active" data-range="month" type="button">本月</button>
+                <button class="range-pill" data-range="3m" type="button">近3月</button>
+                <button class="range-pill" data-range="6m" type="button">近6月</button>
+                <button class="range-pill" data-range="12m" type="button">近12月</button>
+                <button class="range-pill" data-range="year" type="button">今年</button>
+                <button class="range-pill" data-range="all" type="button">全部</button>
+              </div>
+            </div>
             <div class="donut-wrap">
               <svg class="donut" id="donutSvg" viewBox="0 0 42 42" aria-label="支出构成环形图"></svg>
               <div class="donut-center">
-                <span class="donut-label">本月支出</span>
+                <span class="donut-label" id="donutLabel">本月支出</span>
                 <span class="donut-total" id="donutTotal">¥0.00</span>
               </div>
             </div>
             <div class="donut-legend" id="donutLegend"></div>
+            <div class="donut-detail" id="donutDetail" hidden></div>
           </div>
           <div class="chart-card">
-            <div class="chart-card-title">近 6 个月收支</div>
-            <div class="trend" id="trendChart"></div>
+            <div class="chart-card-title chart-title-row">
+              <span>收支趋势</span>
+              <div class="year-nav">
+                <button class="year-btn" id="trendPrev" type="button" aria-label="上一年">‹</button>
+                <span class="year-label" id="trendYearLabel"></span>
+                <button class="year-btn" id="trendNext" type="button" aria-label="下一年">›</button>
+              </div>
+            </div>
+            <div class="trend-scroll" id="trendScroll">
+              <div class="trend" id="trendChart"></div>
+            </div>
             <div class="trend-key">
               <span class="key-expense">支出</span>
               <span class="key-income">收入</span>

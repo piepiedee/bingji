@@ -861,6 +861,73 @@ body {
   margin-bottom: 12px;
 }
 
+/* 标题行：左标题 + 右侧控件（范围 pills / 年份切换） */
+.chart-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+/* 时间范围 pills */
+.range-pills {
+  display: flex;
+  gap: 5px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.range-pills::-webkit-scrollbar { display: none; }
+
+.range-pill {
+  flex: none;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--sub);
+  font-size: 11px;
+  padding: 4px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+  transition: background .15s, color .15s, border-color .15s;
+}
+
+.range-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+/* 趋势图年份切换 */
+.year-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.year-btn {
+  width: 24px;
+  height: 24px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  border-radius: 8px;
+  color: var(--sub);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.year-btn:disabled { opacity: .35; cursor: default; }
+
+.year-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink);
+  min-width: 44px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .donut-wrap {
   position: relative;
   width: 170px;
@@ -899,7 +966,113 @@ body {
   align-items: center;
   gap: 8px;
   font-size: 13px;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 3px 6px;
+  margin: 0 -6px;
+  transition: background .15s;
 }
+
+.legend-row:hover { background: var(--bg); }
+
+.legend-row.legend-open { background: var(--primary-soft); }
+
+.legend-caret {
+  color: var(--sub);
+  font-size: 11px;
+  width: 12px;
+  text-align: center;
+  flex: none;
+}
+
+/* 环形图色块可点击 */
+.donut-seg { cursor: pointer; }
+
+.donut-seg.seg-active { stroke-width: 6.5; }
+
+/* 小类明细下钻面板 */
+.donut-detail {
+  margin-top: 12px;
+  border-top: 1px dashed var(--line);
+  padding-top: 10px;
+}
+
+.detail-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.detail-title { font-size: 12px; font-weight: 600; color: var(--ink); }
+
+.detail-sort { display: flex; gap: 4px; }
+
+.sort-btn {
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--sub);
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.sort-btn.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #fff;
+  font-weight: 600;
+}
+
+.detail-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  padding: 5px 0;
+}
+
+.detail-name {
+  width: 60px;
+  flex: none;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.detail-meta {
+  flex: none;
+  color: var(--sub);
+  font-size: 11px;
+  width: 100px;
+  white-space: nowrap;
+}
+
+.detail-bar {
+  flex: 1;
+  height: 6px;
+  background: var(--bg);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.detail-bar i {
+  display: block;
+  height: 100%;
+  background: var(--primary);
+  border-radius: 3px;
+}
+
+.detail-amt {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-empty { font-size: 12px; color: var(--sub); padding: 8px 0; }
 
 .legend-dot {
   width: 10px;
@@ -925,20 +1098,35 @@ body {
   text-align: right;
 }
 
-/* 近 6 个月柱状趋势 */
+/* 收支趋势：自然年 12 个月，横向滑动 */
+.trend-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+}
+
 .trend {
   display: flex;
-  gap: 6px;
+  gap: 8px;
   padding: 4px 2px 0;
 }
 
 .trend-col {
-  flex: 1;
+  flex: none;
+  width: 56px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
 }
+
+.trend-col-now .trend-label {
+  color: var(--primary);
+  font-weight: 700;
+}
+
+/* 图表页底部留白，避免 FAB 遮住 12 月柱子 */
+#chartBody { padding-bottom: 76px; }
 
 .trend-bars {
   display: flex;
