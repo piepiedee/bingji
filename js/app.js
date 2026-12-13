@@ -245,6 +245,7 @@ function saveAll(data) {
 
 // ---------- 游戏化：小鱼干 / 连续打卡 / 预算 / 上次用的分类 ----------
 var FISH_KEY = 'bingji_fish';
+var CHEAT_KEY = 'bingji_cheat_waimai'; // 外卖彩蛋：每台设备只能领一次 +100 小鱼干
 var STREAK_KEY = 'bingji_streak';
 var BUDGET_KEY = 'bingji_budget';
 var BUDGET_CAT_KEY = 'bingji_budget_cats'; // 大类预算：{ 分类id: 金额 }，与总预算分开存
@@ -547,7 +548,11 @@ function renderMe() {
     '<div class="list-item" id="itemEgg">🥚 饼饼的碎碎念<span class="list-item-note">' + (getEggs().length ? getEggs().length + ' 条彩蛋' : '去看看') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
-    '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.4</span></div>';
+    '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.4</span>' +
+      (localStorage.getItem(CHEAT_KEY)
+        ? '<button class="mini-btn" id="btnCheatWaimai" type="button" disabled>已领过喵</button>'
+        : '<button class="mini-btn" id="btnCheatWaimai" type="button">🍱 点外卖 +100🐟</button>') +
+    '</div>';
   wireMeItems();
 }
 
@@ -597,6 +602,17 @@ function wireMeItems() {
   if (itemBackup) itemBackup.addEventListener('click', openBackupSheet);
   var itemAbout = document.getElementById('itemAbout');
   if (itemAbout) itemAbout.addEventListener('click', openAboutSheet);
+  // 外卖彩蛋按钮：stopPropagation 防止误开关于页；一次性 +100 小鱼干
+  var cheatBtn = document.getElementById('btnCheatWaimai');
+  if (cheatBtn) cheatBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (localStorage.getItem(CHEAT_KEY)) { showToast('这顿已经点过啦，饼饼说下次再说喵 🐾'); return; }
+    localStorage.setItem(CHEAT_KEY, '1');
+    localStorage.setItem(FISH_KEY, String(getFish() + 100));
+    renderMe();
+    feedbackClick();
+    showToast('外卖到！+100 小鱼干，饼饼勉为其难陪你吃 🐟');
+  });
 }
 
 // ---------- 头像选择（我的页点头像换猫） ----------
