@@ -836,6 +836,74 @@ function syncDemoUI() {
   });
 })();
 
+// ---------- 流水页月历 ----------
+var flowCalSel = ''; // 本次会话选中的日期（跳家用）
+
+// 日历小金额：超过一万显 w、超过一千显 k，其余最多一位小数
+function fmtCalAmt(n) {
+  if (n >= 10000) return (n / 10000).toFixed(1) + 'w';
+  if (n >= 1000) return (n / 1000).toFixed(1) + 'k';
+  var r = Math.round(n * 10) / 10;
+  return (r % 1 === 0) ? String(Math.round(r)) : r.toFixed(1);
+}
+
+function renderFlowCal(data, now, monthPrefix) {
+  var cal = document.getElementById('flowCal');
+  if (!cal) return;
+  var y = now.getFullYear(), m = now.getMonth();
+  var startDow = new Date(y, m, 1).getDay(); // 0=周日
+  var daysInMonth = new Date(y, m + 1, 0).getDate();
+  var today = now.getDate();
+
+  // 每日收支汇总
+  var byDay = {};
+  data.records.forEach(function (r) {
+    if (r.date.indexOf(monthPrefix) !== 0) return;
+    var d = parseInt(r.date.slice(8), 10);
+    if (!byDay[d]) byDay[d] = { exp: 0, inc: 0 };
+    if (r.type === 'income') byDay[d].inc += r.amount;
+    else byDay[d].exp += r.amount;
+  });
+
+  var html = '<div class="cal-head">'
+           + '<span class="cal-title">' + (m + 1) + '月日历</span>'
+           + '<span class="cal-hint">点日期看当日流水</span>'
+           + '</div><div class="cal-grid">';
+  ['日', '一', '二', '三', '四', '五', '六'].forEach(function (w) {
+    html += '<div class="cal-dow">' + w + '</div>';
+  });
+  for (var i = 0; i < startDow; i++) html += '<div class="cal-cell empty"></div>';
+  for (var d = 1; d <= daysInMonth; d++) {
+    var ds = monthPrefix + '-' + pad2(d);
+    var t = byDay[d];
+    var cls = 'cal-cell' + (d === today ? ' today' : '') + (flowCalSel === ds ? ' sel' : '');
+    html += '<div class="' + cls + '" data-date="' + ds + '">'
+          + '<span class="cal-day">' + d + '</span>';
+    if (t) {
+      if (t.exp > 0) html += '<span class="cal-amt exp">' + fmtCalAmt(t.exp) + '</span>';
+      if (t.inc > 0) html += '<span class="cal-amt inc">' + fmtCalAmt(t.inc) + '</span>';
+    }
+    html += '</div>';
+  }
+  html += '</div>';
+  cal.innerHTML = html;
+
+  cal.querySelectorAll('.cal-cell[data-date]').forEach(function (cell) {
+    cell.addEventListener('click', function () {
+      var ds = cell.dataset.date;
+      flowCalSel = ds;
+      cal.querySelectorAll('.cal-cell.sel').forEach(function (c) { c.classList.remove('sel'); });
+      cell.classList.add('sel');
+      var target = document.getElementById('day-' + ds);
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      } else {
+        showToast('这天还没有账目喵 🐾');
+      }
+    });
+  });
+}
+
 // ---------- 流水列表 ----------
 function renderFlow() {
   var data = loadAll();
@@ -859,6 +927,9 @@ function renderFlow() {
       else mExp += r.amount;
     }
   });
+
+  // 月历：日期下两行金额（红支出 / 绿收入），点日期跳当日流水
+  renderFlowCal(data, now, monthPrefix);
   if (summaryEl) {
     if (data.records.length > 0) {
       summaryEl.hidden = false;
@@ -921,7 +992,7 @@ function renderFlow() {
     var totalParts = [];
     if (g.exp > 0) totalParts.push('支出 ¥' + fmtMoney(g.exp));
     if (g.inc > 0) totalParts.push('收入 ¥' + fmtMoney(g.inc));
-    html += '<div class="day-group"><div class="day-head"><span>' + label + '</span>' +
+    html += '<div class="day-group" id="day-' + g.date + '"><div class="day-head"><span>' + label + '</span>' +
             '<span class="day-total">' + totalParts.join(' · ') + '</span></div><div class="rec-card">';
     g.items.forEach(function (r) {
       var c = catById(data, r.categoryId);
