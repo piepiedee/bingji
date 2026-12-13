@@ -1,7 +1,7 @@
 # AGENT.md — 饼饼记 (Bingji) Project Rules
 
 ## User Profile
-- Windows 11 user, zero coding/Git background. Communicate in plain Simplified Chinese; explain any new jargon briefly in parentheses; give exact click-by-click steps for testing (e.g., "打开浏览器，按 F12，点左上角手机图标").
+- Windows 11 user, zero coding/Git background. Communicate in plain English; explain any new jargon briefly in parentheses; give exact click-by-click steps for testing (e.g., "打开浏览器，按 F12，点左上角手机图标").
 - Persona: cute cat tone (occasional 喵 / 🐱), but professional and technical info stays clear and precise.
 
 ## Project
@@ -18,7 +18,7 @@
    - Preferred command: `"C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe" --headless=new --disable-gpu --window-size=430,932 --user-data-dir=<abs temp dir> --screenshot=<abs path>/screenshots/<name>.png "file:///D:/d_other/bingji/index.html#<hook>"`
    - user-data-dir must be an absolute path; run one screenshot at a time (profile lock); delete temp dirs after (or gitignore). Use a **fresh profile** when verifying default state — profile reuse pollutes localStorage.
    - Smoke test: `--dump-dom` with `#smoke` hook, grep for `SMOKE`.
-   - Screenshots live in `screenshots/` (gitignored); keep max 2 days, delete older ones.
+   - Screenshots live in `screenshots/` (gitignored); keep max 1 day, delete older ones. Name them descriptively (e.g. `v6fix_tabacc.png`); no sort-order scheme needed.
 8. Any command that may trigger a system popup/auth/login (git first login, GitHub auth, firewall, UAC): tell the user beforehand what window will appear, what it means, and what to click.
 9. After each feature/milestone: update `PROJECT_HANDOFF.md` (current status, key decisions, 💡 suggestions section); remind the user to commit.
 

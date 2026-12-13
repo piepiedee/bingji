@@ -7,12 +7,14 @@
 
 **饼饼记 (Bingji)** — Chinese bookkeeping web app; theme: a calico kitten & friends; gamified; pure frontend; data in browser localStorage.
 
-**Location**: `D:\d_other\bingji`.
+**Location**: `D:\d_other\bingji`. **Live**: https://piepiedee.github.io/bingji/ (GitHub Pages).
 
 ## Current Status
 
-- **Phase**: all pre-M6 work done and screenshot-verified. **Only remaining item: user's explicit GO for M6 launch** → then: create GitHub repo `bingji` → push → enable GitHub Pages → deliver link.
-- **Preview**: bingji uses port **8123** (`python -m http.server 8123`); curl first to confirm served content is really Bingji. Screenshot method: AGENT.md § Rules (sanity check); test hooks: AGENT.md § Test Hooks.
+- **M6 LAUNCHED** (2026-12-13). GitHub Pages live. Batches 1–6 all done; batch 6 committed in this handoff refresh.
+- **Worktree clean** after this handoff commit. No pending code.
+- **Preview**: port **8123** (`python -m http.server 8123`); curl first to confirm served content is really Bingji. Screenshot method + test hooks: AGENT.md § Rules / § Test Hooks.
+- **Next**: user drives. Phase-2 candidates below are not launch-blocking.
 
 ## Key Decisions
 
@@ -24,6 +26,8 @@
 - All deletes get double confirmation; swipe-left delete gesture kept.
 - Category set modeled on mainstream Chinese bookkeeping apps; never resurrect categories the user deleted.
 - Art workflow: AI writes specs/prompts (`assets/ASSET_SPECS.md`), user generates with external AI tools; Logo version A final, ear misalignment awaits external redraw.
+- Tab bar: icon-only (no text labels), big 27px icons, active dot; account-on (5 tabs) widens center spacer to 120px so the + never overlaps a tab.
+- Add-entry & category-edit forms are full-screen (keyboard pinned bottom, never cut by the Safari toolbar).
 
 ## Data Schema (v2, current)
 
@@ -37,6 +41,7 @@
 - Demo data stored separately (`bingji_demo_ledger` / `bingji_demo`), isolated from the real ledger.
 - Budget: total `BUDGET_KEY` + per-category `BUDGET_CAT_KEY`.
 - Theme: `bingji_theme` ('light'/'dark'; no record = auto dark 19:00–07:00).
+- Profile: `bingji_nick` (nickname), `bingji_avatar` (emoji override).
 
 ## Phase-2 Candidates (not launch-blocking)
 
