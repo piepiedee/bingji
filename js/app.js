@@ -544,6 +544,7 @@ function renderMe() {
     '<div class="list-item" id="itemAccounts">💳 账户功能<span class="list-item-note">' + (accountOn() ? '已开启' : '关闭') + '</span><span class="mini-switch' + (accountOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemShop">🛍 小鱼干商店<span class="list-item-note">🐟 ' + fish + '</span></div>' +
     '<div class="list-item" id="itemSound">🔔 音效震动<span class="list-item-note">' + (soundOn() ? '开启' : '关闭') + '</span><span class="mini-switch' + (soundOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
+    '<div class="list-item" id="itemEgg">🥚 饼饼的碎碎念<span class="list-item-note">' + (getEggs().length ? getEggs().length + ' 条彩蛋' : '去看看') + '</span></div>' +
     '<div class="list-item" id="itemBudget">🎯 每月预算<span class="list-item-note">' + (budget > 0 ? '¥' + fmtMoney(budget) : '未设置') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
@@ -570,6 +571,8 @@ function wireMeItems() {
     if (on) feedbackClick(); // 开启时立刻“咖嗒”一声试听
     showToast(on ? '音效震动已开启，记账咖嗒咖嗒～' : '音效震动已关闭，安静记账');
   });
+  var itemEgg = document.getElementById('itemEgg');
+  if (itemEgg) itemEgg.addEventListener('click', openEggSheet);
   var itemBudget = document.getElementById('itemBudget');
   if (itemBudget) itemBudget.addEventListener('click', openBudgetSheet);
   var itemCat = document.getElementById('itemCatMgmt');
@@ -962,6 +965,57 @@ function syncSheetAccBtn() {
   var a = sheetState.selectedAccountId ? accById(data, sheetState.selectedAccountId) : null;
   btn.innerHTML = a ? (a.icon + ' ' + escapeHtml(a.name)) : '💳 不挂钩';
 }
+
+// ---------- 随机彩蛋：饼饼偶尔多嘴一句 ----------
+var EGG_KEY = 'bingji_eggs';
+var EASTER_EGGS = [
+  '今天记账格外顺利呢 🍀',
+  '饼饼觉得你很棒哦，才不是夸奖',
+  '坚持记账的你最可爱了 🐾',
+  '小鱼干在向你招手～',
+  '偷偷告诉你：你的钱包有在变瘦哦',
+  '这笔花得值不值，饼饼才不会告诉你',
+  '今天也是努力生活的人类呢 ✨',
+  '饼饼在旁边看着你，继续加油喵'
+];
+function getEggs() {
+  try {
+    var a = JSON.parse(localStorage.getItem(EGG_KEY) || '[]');
+    return Array.isArray(a) ? a : [];
+  } catch (e) { return []; }
+}
+// 记账成功后 20% 概率触发彩蛋，记录下来供回顾
+function maybeEasterEgg() {
+  if (Math.random() >= 0.2) return null;
+  var text = EASTER_EGGS[Math.floor(Math.random() * EASTER_EGGS.length)];
+  var eggs = getEggs();
+  eggs.unshift({ date: todayStr(), text: text });
+  if (eggs.length > 10) eggs = eggs.slice(0, 10);
+  localStorage.setItem(EGG_KEY, JSON.stringify(eggs));
+  return text;
+}
+function renderEggList() {
+  var list = document.getElementById('eggList');
+  if (!list) return;
+  var eggs = getEggs();
+  if (!eggs.length) {
+    list.innerHTML = '<div class="egg-empty">还没有彩蛋哦，多记几笔账，饼饼忍不住就会多嘴一句～</div>';
+    return;
+  }
+  list.innerHTML = eggs.map(function (e) {
+    return '<div class="egg-item"><span class="egg-date">' + e.date + '</span><span class="egg-text">' + escapeHtml(e.text) + '</span></div>';
+  }).join('');
+}
+function openEggSheet() {
+  renderEggList();
+  openSimple('eggSheet', 'eggMask');
+}
+(function initEggSheet() {
+  var mask = document.getElementById('eggMask');
+  var cancel = document.getElementById('btnEggCancel');
+  if (mask) mask.addEventListener('click', function () { closeSimple('eggSheet', 'eggMask'); });
+  if (cancel) cancel.addEventListener('click', function () { closeSimple('eggSheet', 'eggMask'); });
+})();
 
 // ---------- 音效震动反馈 ----------
 var SOUND_ON_KEY = 'bingji_sound';
@@ -1701,6 +1755,10 @@ function renderSheetCats() {
       var reward = grantReward();
       feedbackClick();
       showToast(SAVE_QUIPS[Math.floor(Math.random() * SAVE_QUIPS.length)]);
+      var eggText = maybeEasterEgg();
+      if (eggText) {
+        setTimeout(function () { showToast('🥚 饼饼：' + eggText); }, 2200);
+      }
       flyFishReward('+1 🐟');
       if (reward.streak === 3 || reward.streak === 7 || reward.streak === 14 || reward.streak === 30 || reward.streak === 100) {
         setTimeout(function () {
@@ -2450,6 +2508,17 @@ renderFlow();
       openSheet(null);
       openAccPickSheet();
     }
+  } else if (hash === '#egg') {
+    // 测试钩子：预置几条彩蛋 + 打开彩蛋回顾
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    localStorage.setItem(EGG_KEY, JSON.stringify([
+      { date: todayStr(), text: '今天记账格外顺利呢 🍀' },
+      { date: '2026-12-12', text: '饼饼觉得你很棒哦，才不是夸奖' },
+      { date: '2026-12-11', text: '小鱼干在向你招手～' }
+    ]));
+    showPage('page-me');
+    renderMe();
+    openEggSheet();
   } else if (hash === '#sound') {
     // 测试钩子：演示数据 + 开启音效 + 触发一次记账反馈（验证不报错）
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }

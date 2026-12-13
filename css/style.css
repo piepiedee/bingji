@@ -1921,3 +1921,36 @@ body {
     #d9a6ff 50%,
     #6ec6ff 60%);
 }
+
+/* ---------- 彩蛋回顾 ---------- */
+.egg-list {
+  padding: 4px 16px 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.egg-item {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  background: var(--card-alt, #f6f1e7);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.egg-date {
+  flex-shrink: 0;
+  font-size: 11px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+}
+.egg-text {
+  font-size: 13px;
+  line-height: 1.5;
+}
+.egg-empty {
+  text-align: center;
+  color: var(--sub);
+  font-size: 13px;
+  padding: 16px 0;
+  line-height: 1.6;
+}
