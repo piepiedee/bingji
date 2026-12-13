@@ -221,6 +221,24 @@
       <p class="acc-pick-hint">管理账户请去「账户」页；不想挂钩就选「不挂钩」。</p>
     </section>
 
+    <!-- 小鱼干商店 半屏表单 -->
+    <div class="sheet-mask" id="shopMask"></div>
+    <section class="sheet" id="shopSheet" aria-label="小鱼干商店" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnShopCancel" type="button">关闭</button>
+        <div class="sheet-title-mini">🛍 小鱼干商店</div>
+        <span class="sheet-head-spacer"></span>
+      </div>
+      <div class="shop-fish" id="shopFish">🐟 0</div>
+      <div class="shop-tabs" id="shopTabs">
+        <button type="button" class="shop-tab active" data-type="background">🏠 背景</button>
+        <button type="button" class="shop-tab" data-type="skin">🐱 皮肤</button>
+        <button type="button" class="shop-tab" data-type="effect">✨ 特效</button>
+      </div>
+      <div class="shop-grid" id="shopGrid"></div>
+      <p class="shop-hint">记一笔账 +1 小鱼干，攒鱼干给饼饼的猫窝换装扮～</p>
+    </section>
+
     <!-- 底部导航：账户 tab 默认隐藏，在「我的」页开启账户功能后插到第三位 -->
     <nav class="tabbar" aria-label="主导航">
       <button class="tab active" data-page="page-flow">

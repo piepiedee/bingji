@@ -1818,3 +1818,106 @@ body {
   font-size: 12px;
   padding: 10px 16px 18px;
 }
+
+/* ---------- 小鱼干商店 / 猫窝装扮 ---------- */
+.shop-fish {
+  text-align: center;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--primary);
+  padding: 4px 0 10px;
+}
+.shop-tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 16px 12px;
+}
+.shop-tab {
+  flex: 1;
+  border: none;
+  background: var(--card-alt, #f6f1e7);
+  color: var(--sub);
+  font-size: 13px;
+  font-weight: 600;
+  padding: 8px 0;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+.shop-tab.active {
+  background: var(--primary-soft);
+  color: var(--primary);
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  padding: 4px 16px 8px;
+}
+.shop-item {
+  background: var(--card);
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius, 14px);
+  padding: 14px 10px 12px;
+  text-align: center;
+  transition: border-color 0.15s ease;
+}
+.shop-item.owned { border-color: #7bc47f; }
+.shop-item.equipped { border-color: var(--primary); }
+.shop-item-icon { font-size: 34px; line-height: 1.2; }
+.shop-item-name {
+  font-size: 13px;
+  font-weight: 600;
+  margin: 6px 0 8px;
+}
+.shop-btn {
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+.shop-btn:active { transform: scale(0.96); }
+.shop-status {
+  display: inline-block;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 999px;
+}
+.shop-status.on {
+  background: var(--primary-soft);
+  color: var(--primary);
+}
+.shop-hint {
+  text-align: center;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 6px 16px 18px;
+}
+
+/* 装扮背景：樱花庭 / 星空夜（覆盖 .app 默认底色，顶部渐变过渡到卡片底） */
+.app.bg-sakura {
+  background: linear-gradient(180deg, #fff1f4 0%, #ffe4ec 22%, var(--bg) 55%);
+}
+[data-theme="dark"] .app.bg-sakura {
+  background: linear-gradient(180deg, #33232b 0%, #2a1c24 22%, var(--bg) 55%);
+}
+.app.bg-star {
+  background: linear-gradient(180deg, #e8f0ff 0%, #dbe7ff 22%, var(--bg) 55%);
+}
+[data-theme="dark"] .app.bg-star {
+  background: linear-gradient(180deg, #1c2438 0%, #171d2e 22%, var(--bg) 55%);
+}
+
+/* 极光称号：换色版流光，动画复用 titleShine */
+.me-title.aurora {
+  background-image: linear-gradient(105deg,
+    #6ec6ff 40%,
+    #d9a6ff 50%,
+    #6ec6ff 60%);
+}

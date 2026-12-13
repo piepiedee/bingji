@@ -528,10 +528,10 @@ function renderMe() {
   var budget = getBudget();
   card.innerHTML =
     '<div class="me-top">' +
-      '<div class="me-avatar" aria-hidden="true">🐱</div>' +
+      '<div class="me-avatar" aria-hidden="true">' + skinIcon() + '</div>' +
       '<div class="me-info">' +
         '<div class="me-hello">' + greet + '，记账人！</div>' +
-        '<div class="me-title">「' + catTitle(fish) + '」</div>' +
+        '<div class="me-title' + (shopState().equipped.effect === 'fx_aurora' ? ' aurora' : '') + '">「' + catTitle(fish) + '」</div>' +
         '<div class="me-quip">' + quip + '</div>' +
       '</div>' +
     '</div>' +
@@ -542,6 +542,7 @@ function renderMe() {
     '</div>';
   list.innerHTML =
     '<div class="list-item" id="itemAccounts">💳 账户功能<span class="list-item-note">' + (accountOn() ? '已开启' : '关闭') + '</span><span class="mini-switch' + (accountOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
+    '<div class="list-item" id="itemShop">🛍 小鱼干商店<span class="list-item-note">🐟 ' + fish + '</span></div>' +
     '<div class="list-item" id="itemBudget">🎯 每月预算<span class="list-item-note">' + (budget > 0 ? '¥' + fmtMoney(budget) : '未设置') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
@@ -558,6 +559,8 @@ function wireMeItems() {
     renderMe();
     showToast(on ? '账户功能已开启，「账户」tab 上线啦 🐾' : '账户功能已关闭，账户数据都还在');
   });
+  var itemShop = document.getElementById('itemShop');
+  if (itemShop) itemShop.addEventListener('click', openShopSheet);
   var itemBudget = document.getElementById('itemBudget');
   if (itemBudget) itemBudget.addEventListener('click', openBudgetSheet);
   var itemCat = document.getElementById('itemCatMgmt');
@@ -950,6 +953,118 @@ function syncSheetAccBtn() {
   var a = sheetState.selectedAccountId ? accById(data, sheetState.selectedAccountId) : null;
   btn.innerHTML = a ? (a.icon + ' ' + escapeHtml(a.name)) : '💳 不挂钩';
 }
+
+// ---------- 小鱼干商店 / 猫窝装扮 ----------
+var SHOP_KEY = 'bingji_shop';
+var SHOP_ITEMS = [
+  { id: 'bg_default', type: 'background', name: '奶油白', icon: '🏠', cost: 0 },
+  { id: 'bg_sakura', type: 'background', name: '樱花庭', icon: '🌸', cost: 30 },
+  { id: 'bg_star', type: 'background', name: '星空夜', icon: '🌌', cost: 50 },
+  { id: 'skin_default', type: 'skin', name: '三花·饼饼', icon: '🐱', cost: 0 },
+  { id: 'skin_ginger', type: 'skin', name: '橘猫·吐司', icon: '🐈', cost: 40 },
+  { id: 'skin_tabby', type: 'skin', name: '狸花·里花', icon: '🐯', cost: 40 },
+  { id: 'fx_shimmer', type: 'effect', name: '称号流光', icon: '✨', cost: 0 },
+  { id: 'fx_aurora', type: 'effect', name: '极光称号', icon: '🌈', cost: 60 }
+];
+var SHOP_DEFAULT_OWNED = ['bg_default', 'skin_default', 'fx_shimmer'];
+function shopState() {
+  var s = null;
+  try { s = JSON.parse(localStorage.getItem(SHOP_KEY) || 'null'); } catch (e) {}
+  if (!s || typeof s !== 'object') s = {};
+  if (!Array.isArray(s.owned)) s.owned = SHOP_DEFAULT_OWNED.slice();
+  if (!s.equipped || typeof s.equipped !== 'object') {
+    s.equipped = { background: 'bg_default', skin: 'skin_default', effect: 'fx_shimmer' };
+  }
+  return s;
+}
+function saveShop(s) { localStorage.setItem(SHOP_KEY, JSON.stringify(s)); }
+function shopItem(id) {
+  for (var i = 0; i < SHOP_ITEMS.length; i++) if (SHOP_ITEMS[i].id === id) return SHOP_ITEMS[i];
+  return null;
+}
+function skinIcon() {
+  var it = shopItem(shopState().equipped.skin);
+  return it ? it.icon : '🐱';
+}
+// 把装扮应用到界面：背景渐变 / 称号特效（头像在 renderMe 里读 skinIcon）
+function applyDecor() {
+  var s = shopState();
+  var app = document.querySelector('.app');
+  if (app) {
+    app.classList.remove('bg-sakura', 'bg-star');
+    if (s.equipped.background === 'bg_sakura') app.classList.add('bg-sakura');
+    if (s.equipped.background === 'bg_star') app.classList.add('bg-star');
+  }
+  var title = document.querySelector('.me-title');
+  if (title) title.classList.toggle('aurora', s.equipped.effect === 'fx_aurora');
+}
+var shopTab = 'background';
+function renderShop() {
+  var grid = document.getElementById('shopGrid');
+  var fishEl = document.getElementById('shopFish');
+  if (!grid) return;
+  var s = shopState();
+  if (fishEl) fishEl.textContent = '🐟 ' + getFish() + ' 小鱼干';
+  grid.innerHTML = SHOP_ITEMS.filter(function (it) { return it.type === shopTab; }).map(function (it) {
+    var owned = s.owned.indexOf(it.id) !== -1;
+    var equipped = s.equipped[it.type] === it.id;
+    var act;
+    if (equipped) act = '<span class="shop-status on">使用中</span>';
+    else if (owned) act = '<button class="shop-btn" type="button" data-act="equip" data-id="' + it.id + '">装备</button>';
+    else act = '<button class="shop-btn" type="button" data-act="buy" data-id="' + it.id + '">🐟 ' + it.cost + '</button>';
+    return '<div class="shop-item' + (equipped ? ' equipped' : owned ? ' owned' : '') + '">' +
+      '<div class="shop-item-icon" aria-hidden="true">' + it.icon + '</div>' +
+      '<div class="shop-item-name">' + it.name + '</div>' + act + '</div>';
+  }).join('');
+  grid.querySelectorAll('.shop-btn').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var it = shopItem(b.getAttribute('data-id'));
+      if (!it) return;
+      var s2 = shopState();
+      if (b.getAttribute('data-act') === 'buy') {
+        var fish = getFish();
+        if (fish < it.cost) { showToast('小鱼干不够，继续记账攒鱼干吧 🐾'); return; }
+        localStorage.setItem(FISH_KEY, String(fish - it.cost));
+        s2.owned.push(it.id);
+        saveShop(s2);
+        renderShop();
+        renderMe();
+        showToast('买到「' + it.name + '」啦！饼饼超开心 🐾');
+      } else {
+        s2.equipped[it.type] = it.id;
+        saveShop(s2);
+        applyDecor();
+        renderShop();
+        renderMe();
+        showToast('已装备「' + it.name + '」✓');
+      }
+    });
+  });
+}
+function openShopSheet() {
+  shopTab = 'background';
+  Array.prototype.forEach.call(document.querySelectorAll('#shopTabs .shop-tab'), function (t) {
+    t.classList.toggle('active', t.getAttribute('data-type') === 'background');
+  });
+  renderShop();
+  openSimple('shopSheet', 'shopMask');
+}
+(function initShopSheet() {
+  var mask = document.getElementById('shopMask');
+  var cancel = document.getElementById('btnShopCancel');
+  var tabs = document.getElementById('shopTabs');
+  if (mask) mask.addEventListener('click', function () { closeSimple('shopSheet', 'shopMask'); });
+  if (cancel) cancel.addEventListener('click', function () { closeSimple('shopSheet', 'shopMask'); });
+  if (tabs) tabs.addEventListener('click', function (e) {
+    var t = e.target.closest('.shop-tab');
+    if (!t) return;
+    shopTab = t.getAttribute('data-type');
+    Array.prototype.forEach.call(tabs.querySelectorAll('.shop-tab'), function (x) {
+      x.classList.toggle('active', x === t);
+    });
+    renderShop();
+  });
+})();
 
 // ---------- 数据备份与恢复 ----------
 function openBackupSheet() { openSimple('backupSheet', 'backupMask'); }
@@ -2126,6 +2241,7 @@ function renderDonutDetail(data, rg) {
 
 // ---------- 首次渲染 + 测试钩子 ----------
 syncAccountTab();
+applyDecor();
 renderFlow();
 
 (function testHooks() {
@@ -2290,6 +2406,24 @@ renderFlow();
       openSheet(null);
       openAccPickSheet();
     }
+  } else if (hash === '#shop') {
+    // 测试钩子：演示数据 + 预置 100 小鱼干 + 打开商店表单
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    localStorage.setItem(FISH_KEY, '100');
+    showPage('page-me');
+    renderMe();
+    openShopSheet();
+  } else if (hash === '#shopstar') {
+    // 测试钩子：演示数据 + 预置鱼干 + 购买并装备星空背景，看全局背景效果
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    localStorage.setItem(FISH_KEY, '100');
+    var sS = shopState();
+    if (sS.owned.indexOf('bg_star') === -1) sS.owned.push('bg_star');
+    sS.equipped.background = 'bg_star';
+    saveShop(sS);
+    applyDecor();
+    showPage('page-me');
+    renderMe();
   } else if (hash === '#flowbot') {
     // 测试钩子：演示数据 + 流水页滚动到底部，验证最后一笔账不被 tabbar/FAB 压住
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
