@@ -543,6 +543,7 @@ function renderMe() {
   list.innerHTML =
     '<div class="list-item" id="itemAccounts">💳 账户功能<span class="list-item-note">' + (accountOn() ? '已开启' : '关闭') + '</span><span class="mini-switch' + (accountOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemShop">🛍 小鱼干商店<span class="list-item-note">🐟 ' + fish + '</span></div>' +
+    '<div class="list-item" id="itemSound">🔔 音效震动<span class="list-item-note">' + (soundOn() ? '开启' : '关闭') + '</span><span class="mini-switch' + (soundOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemBudget">🎯 每月预算<span class="list-item-note">' + (budget > 0 ? '¥' + fmtMoney(budget) : '未设置') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
@@ -561,6 +562,14 @@ function wireMeItems() {
   });
   var itemShop = document.getElementById('itemShop');
   if (itemShop) itemShop.addEventListener('click', openShopSheet);
+  var itemSound = document.getElementById('itemSound');
+  if (itemSound) itemSound.addEventListener('click', function () {
+    var on = !soundOn();
+    if (on) localStorage.removeItem(SOUND_ON_KEY); else localStorage.setItem(SOUND_ON_KEY, '0');
+    renderMe();
+    if (on) feedbackClick(); // 开启时立刻“咖嗒”一声试听
+    showToast(on ? '音效震动已开启，记账咖嗒咖嗒～' : '音效震动已关闭，安静记账');
+  });
   var itemBudget = document.getElementById('itemBudget');
   if (itemBudget) itemBudget.addEventListener('click', openBudgetSheet);
   var itemCat = document.getElementById('itemCatMgmt');
@@ -952,6 +961,40 @@ function syncSheetAccBtn() {
   var data = loadAll();
   var a = sheetState.selectedAccountId ? accById(data, sheetState.selectedAccountId) : null;
   btn.innerHTML = a ? (a.icon + ' ' + escapeHtml(a.name)) : '💳 不挂钩';
+}
+
+// ---------- 音效震动反馈 ----------
+var SOUND_ON_KEY = 'bingji_sound';
+function soundOn() { return localStorage.getItem(SOUND_ON_KEY) !== '0'; } // 默认开
+var audioCtx = null;
+function playClickSound() {
+  try {
+    if (!audioCtx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      audioCtx = new AC();
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    var osc = audioCtx.createOscillator();
+    var gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = 800;
+    gain.gain.setValueAtTime(0.3, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.05);
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + 0.05);
+  } catch (e) { /* 音频不可用就静默 */ }
+}
+function vibrateShort() {
+  try { if (navigator.vibrate) navigator.vibrate(50); } catch (e) {}
+}
+// 记账成功时的“咖嗒”反馈，受开关控制
+function feedbackClick() {
+  if (!soundOn()) return;
+  playClickSound();
+  vibrateShort();
 }
 
 // ---------- 小鱼干商店 / 猫窝装扮 ----------
@@ -1656,6 +1699,7 @@ function renderSheetCats() {
       data.records.push(rec);
       // 即时反馈：+1 小鱼干 + 连续打卡 + 傲娇夸夸
       var reward = grantReward();
+      feedbackClick();
       showToast(SAVE_QUIPS[Math.floor(Math.random() * SAVE_QUIPS.length)]);
       flyFishReward('+1 🐟');
       if (reward.streak === 3 || reward.streak === 7 || reward.streak === 14 || reward.streak === 30 || reward.streak === 100) {
@@ -2406,6 +2450,13 @@ renderFlow();
       openSheet(null);
       openAccPickSheet();
     }
+  } else if (hash === '#sound') {
+    // 测试钩子：演示数据 + 开启音效 + 触发一次记账反馈（验证不报错）
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    localStorage.removeItem(SOUND_ON_KEY);
+    showPage('page-me');
+    renderMe();
+    feedbackClick();
   } else if (hash === '#shop') {
     // 测试钩子：演示数据 + 预置 100 小鱼干 + 打开商店表单
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
