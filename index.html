@@ -135,14 +135,14 @@
       <div class="sheet-head">
         <button class="sheet-cancel" id="btnCancel" type="button">取消</button>
         <div class="type-toggle" aria-label="收支类型">
-          <button class="type-btn active" data-type="expense" type="button">支出</button>
-          <button class="type-btn" data-type="income" type="button">收入</button>
+          <button class="type-btn active" data-type="expense" type="button"><span class="type-ico" aria-hidden="true">💸</span>支出</button>
+          <button class="type-btn" data-type="income" type="button"><span class="type-ico" aria-hidden="true">💰</span>收入</button>
         </div>
         <button class="sheet-save" id="btnSave" type="button">保存</button>
       </div>
       <div class="sheet-amount">
         <span class="amount-sign">¥</span>
-        <input type="number" inputmode="decimal" id="inputAmount" placeholder="0.00" min="0.01" step="0.01" readonly aria-label="金额">
+        <input type="text" inputmode="decimal" id="inputAmount" placeholder="0.00" readonly aria-label="金额，支持加减运算">
         <button class="acc-pick-btn" id="btnSheetAcc" type="button" hidden>💳 不挂钩</button>
       </div>
       <div class="sheet-label-row">
@@ -150,6 +150,7 @@
         <button class="cat-mgmt-link" id="btnCatMgmtFromSheet" type="button">⚙️ 管理分类</button>
       </div>
       <div class="cat-grid" id="catGrid"></div>
+      <div class="cat-dots" id="catDots" aria-hidden="true"></div>
       <div class="subcat-row" id="subCatRow" hidden></div>
       <div class="sheet-row">
         <label for="inputDate">日期</label>
@@ -159,20 +160,24 @@
         <label for="inputNote">备注</label>
         <input type="text" id="inputNote" placeholder="选填，最多 50 字" maxlength="50">
       </div>
-      <!-- 计算器式数字键盘（参考记账 App 经典布局：3×4 键位，右列功能键 + 完成键） -->
+      <!-- 计算器式数字键盘（参考 IMG_9983 经典布局：4×4 键位，右列 今天/＋/－/＝，支持加减运算） -->
       <div class="keypad" id="keypad" aria-label="数字键盘">
         <button class="key" data-key="7" type="button">7</button>
         <button class="key" data-key="8" type="button">8</button>
         <button class="key" data-key="9" type="button">9</button>
-        <button class="key key-fn" data-key="back" type="button" aria-label="退格">⌫</button>
+        <button class="key key-fn" data-key="today" type="button">今天</button>
         <button class="key" data-key="4" type="button">4</button>
         <button class="key" data-key="5" type="button">5</button>
         <button class="key" data-key="6" type="button">6</button>
-        <button class="key key-fn" data-key="clear" type="button" aria-label="清空">C</button>
+        <button class="key key-fn" data-key="+" type="button" aria-label="加">＋</button>
+        <button class="key" data-key="1" type="button">1</button>
+        <button class="key" data-key="2" type="button">2</button>
+        <button class="key" data-key="3" type="button">3</button>
+        <button class="key key-fn" data-key="-" type="button" aria-label="减">－</button>
         <button class="key" data-key="." type="button">.</button>
         <button class="key" data-key="0" type="button">0</button>
-        <button class="key" data-key="00" type="button">00</button>
-        <button class="key key-done" data-key="done" type="button">完成</button>
+        <button class="key key-fn" data-key="back" type="button" aria-label="退格">⌫</button>
+        <button class="key key-done" data-key="eq" type="button" aria-label="等于">＝</button>
       </div>
       <button class="rec-delete" id="btnRecDelete" type="button" hidden>删除这笔账目</button>
     </section>
@@ -183,8 +188,8 @@
       <div class="sheet-head">
         <button class="sheet-cancel" id="btnCatCancel" type="button">取消</button>
         <div class="type-toggle" id="catTypeToggle" aria-label="收支类型">
-          <button class="type-btn active" data-type="expense" type="button">支出</button>
-          <button class="type-btn" data-type="income" type="button">收入</button>
+          <button class="type-btn active" data-type="expense" type="button"><span class="type-ico" aria-hidden="true">💸</span>支出</button>
+          <button class="type-btn" data-type="income" type="button"><span class="type-ico" aria-hidden="true">💰</span>收入</button>
         </div>
         <button class="sheet-save" id="btnCatSave" type="button">保存</button>
       </div>
@@ -272,7 +277,8 @@
       <button class="tab" data-page="page-account" id="tabAccount" hidden>
         <span class="tab-icon" aria-hidden="true">💳</span><span class="tab-label">账户</span>
       </button>
-      <!-- 记一笔：tab 栏中央凸起按钮（账户关闭时排第 3，开启后排第 4） -->
+      <!-- 记一笔：tab 栏中央凸起按钮（绝对定位永远居中；占位格撑出中间空位，账户开启时 tab 变窄居中排列） -->
+      <span class="tab-spacer" aria-hidden="true"></span>
       <button class="tab-add" id="fabAdd" type="button" aria-label="记一笔">＋</button>
       <button class="tab" data-page="page-budget">
         <span class="tab-icon" aria-hidden="true">🎯</span><span class="tab-label">预算</span>
@@ -294,7 +300,6 @@
         <span class="amount-sign">¥</span>
         <input type="number" inputmode="decimal" id="inputBudget" placeholder="0" min="0" step="1" aria-label="预算金额">
       </div>
-      <p class="budget-hint" id="budgetHint">每个月花销不超过这个数，饼饼会盯着你的喵。填 0 保存 = 清除预算。</p>
     </section>
 
     <!-- 备份 半屏表单 -->

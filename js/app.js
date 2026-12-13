@@ -610,13 +610,11 @@ var budgetEditTarget = null; // null = 总预算；否则为大类分类 id
 function openBudgetSheet(catId) {
   budgetEditTarget = catId || null;
   var title = document.getElementById('budgetSheetTitle');
-  var hint = document.getElementById('budgetHint');
   var input = document.getElementById('inputBudget');
   if (budgetEditTarget) {
     var data = loadAll();
     var c = catById(data, budgetEditTarget);
     if (title) title.textContent = '「' + (c ? c.name : '分类') + '」预算';
-    if (hint) hint.textContent = '这个大类每月最多花这么多。填 0 保存 = 清除该分类预算。';
     if (input) { var cb = getCatBudget(budgetEditTarget); input.value = cb > 0 ? String(cb) : ''; }
   } else {
     if (title) title.textContent = '每月预算';
@@ -710,8 +708,7 @@ function renderBudget() {
         +     (total > 0
               ? '<span class="donut-label">' + (over ? '已超支' : '还剩') + '</span>'
                 + '<span class="donut-total ' + (over ? 'over-text' : 'ok-text') + '">¥' + fmtMoney(Math.abs(total - mExp)) + '</span>'
-              : '<span class="donut-label">还没设预算</span>'
-                + '<button class="ring-set-btn" id="btnBudgetRingSet" type="button">去设置 🎯</button>')
+              : '<button class="ring-set-btn" id="btnBudgetRingSet" type="button">去设置 🎯</button>')
         +   '</div>'
         + '</div>'
         + '<div class="budget-stats">'
@@ -738,7 +735,6 @@ function renderBudget() {
       html += '<div class="cb-row" data-id="' + c.id + '">'
             + '<div class="cb-head"><span class="cb-icon">' + c.icon + '</span><span class="cb-name">' + c.name + '</span>'
             + '<span class="cb-amts">未设预算 ›</span></div>'
-            + '<div class="cb-none">点我设预算，饼饼帮你盯着喵</div>'
             + '</div>';
     });
   } else {
@@ -754,7 +750,7 @@ function renderBudget() {
             + '</div>'
             + (r.budget > 0
                 ? '<div class="cb-track"><div class="cb-fill' + (rOver ? ' over' : '') + '" style="width:' + rPct + '%"></div></div>'
-                : '<div class="cb-none">点我设预算，饼饼帮你盯着喵</div>')
+                : '')
             + '</div>';
     });
   }
@@ -776,6 +772,9 @@ function accountOn() { return localStorage.getItem(ACCOUNT_ON_KEY) === '1'; }
 function syncAccountTab() {
   var tab = document.getElementById('tabAccount');
   if (tab) tab.hidden = !accountOn();
+  // 账户开启后 tab 变奇数个，加号无法等宽平分 → 切到 tabs6 定宽居中布局
+  var bar = document.querySelector('.tabbar');
+  if (bar) bar.classList.toggle('tabs6', accountOn());
 }
 function accountsOf(data) { return Array.isArray(data.accounts) ? data.accounts : []; }
 function accById(data, id) {
@@ -1715,6 +1714,7 @@ function openSheet(record) {
     document.getElementById('inputAmount').value = '';
     document.getElementById('inputDate').value = todayStr();
     document.getElementById('inputNote').value = '';
+    keypadFresh = false;
   }
   syncSheetTypeBtns();
   renderSheetCats();
@@ -1787,9 +1787,57 @@ function renderSheetCats() {
     subRow.hidden = true;
     subRow.innerHTML = '';
   }
+  renderCatDots(grid);
 }
 
-// ---------- 计算器式数字键盘：只操作 #inputAmount 的值，保存逻辑不变 ----------
+// 分类网格页码圆点：每页 12 个（3行×4列），提示可左右滑；点击圆点跳页，滚动时高亮当前页
+function renderCatDots(grid) {
+  var dotsBox = document.getElementById('catDots');
+  if (!dotsBox) return;
+  dotsBox.innerHTML = '';
+  var pages = Math.max(1, Math.ceil(grid.children.length / 12));
+  if (pages <= 1) return; // 一页装得下就不显示圆点
+  for (var pi = 0; pi < pages; pi++) {
+    (function (idx) {
+      var d = document.createElement('button');
+      d.type = 'button';
+      d.className = 'cat-dot' + (idx === 0 ? ' on' : '');
+      d.setAttribute('aria-label', '第' + (idx + 1) + '页分类');
+      d.addEventListener('click', function () {
+        var max = grid.scrollWidth - grid.clientWidth;
+        grid.scrollTo({ left: max * idx / (pages - 1), behavior: 'smooth' });
+      });
+      dotsBox.appendChild(d);
+    })(pi);
+  }
+  if (!grid._dotBound) {
+    grid._dotBound = true;
+    grid.addEventListener('scroll', function () {
+      var max = grid.scrollWidth - grid.clientWidth;
+      var nPages = Math.max(1, Math.ceil(grid.children.length / 12));
+      var idx = max > 0 ? Math.round(grid.scrollLeft / max * (nPages - 1)) : 0;
+      var ds = dotsBox.children;
+      for (var i = 0; i < ds.length; i++) ds[i].classList.toggle('on', i === idx);
+    });
+  }
+}
+
+// ---------- 计算器式数字键盘：支持 ＋/－ 运算，只操作 #inputAmount 的值 ----------
+// 表达式求值：只含 ＋ 和 －，从左到右依次计算（同级运算，结果与标准计算器一致）
+function evalExpr(s) {
+  var tokens = String(s).match(/\d+(?:\.\d+)?|[+\-]/g);
+  if (!tokens || !tokens.length || !/^\d/.test(tokens[0])) return null;
+  var total = parseFloat(tokens[0]);
+  for (var i = 1; i < tokens.length; i += 2) {
+    var op = tokens[i], num = tokens[i + 1];
+    if (!op || !num) return null; // 末尾悬空运算符，表达式不完整
+    total = (op === '+') ? total + parseFloat(num) : total - parseFloat(num);
+  }
+  return Math.round(total * 100) / 100; // 保留 2 位小数，避免浮点误差
+}
+
+var keypadFresh = false; // 「＝」结算后按数字键应重新开始输入
+
 function initKeypad() {
   var keypad = document.getElementById('keypad');
   var input = document.getElementById('inputAmount');
@@ -1798,31 +1846,48 @@ function initKeypad() {
     var btn = e.target.closest ? e.target.closest('button.key') : null;
     if (!btn) return;
     var k = btn.dataset.key;
-    if (k === 'done') {
-      var save = document.getElementById('btnSave');
-      if (save) save.click();
+    var v = input.value || '';
+
+    if (k === 'today') {
+      // 「今天」键：一键把日期设为今天（参考 IMG_9983 的右列上键）
+      var d = document.getElementById('inputDate');
+      if (d) d.value = todayStr();
       return;
     }
-    var v = input.value || '';
-    var dot = v.indexOf('.');
-    var decLen = dot === -1 ? 0 : v.length - dot - 1; // 当前小数位数
-    if (k === 'back') {
-      v = v.slice(0, -1);
-    } else if (k === 'clear') {
-      v = '';
-    } else if (k === '.') {
-      if (dot === -1) v = (v === '' ? '0' : v) + '.';
-    } else if (k === '00') {
-      // 只在还没有小数、且末位不是小数点时补两个 0（如 12 → 1200）
-      if (v !== '' && v.slice(-1) !== '.' && dot === -1) v += '00';
-    } else {
-      // 数字键：小数最多 2 位，整数最多 7 位
-      if (decLen >= 2) return;
-      var intLen = dot === -1 ? v.length : dot;
-      if (intLen >= 7) return;
-      v = (v === '0') ? k : v + k;
+    if (k === 'eq') {
+      var r = evalExpr(v);
+      if (r === null) { showToast('表达式还没写完哦，喵'); return; }
+      input.value = String(r);
+      keypadFresh = true;
+      return;
     }
-    input.value = v;
+    if (k === '+' || k === '-') {
+      if (!v) return; // 不能以运算符开头
+      keypadFresh = false;
+      if (/[+\-]$/.test(v)) { input.value = v.slice(0, -1) + k; return; } // 连续运算符：替换
+      input.value = v + k;
+      return;
+    }
+    if (k === 'back') {
+      keypadFresh = false;
+      input.value = v.slice(0, -1);
+      return;
+    }
+    // 数字键和小数点：只作用于「当前数字段」（最后一个运算符之后的部分）
+    if (keypadFresh) { v = ''; keypadFresh = false; }
+    var seg = v.replace(/^.*[+\-]/, '');
+    var dot = seg.indexOf('.');
+    var decLen = dot === -1 ? 0 : seg.length - dot - 1;
+    if (k === '.') {
+      if (dot !== -1) return; // 每段最多一个小数点
+      seg = (seg === '' ? '0' : seg) + '.';
+    } else {
+      if (decLen >= 2) return; // 小数最多 2 位
+      var intLen = dot === -1 ? seg.length : dot;
+      if (intLen >= 7) return; // 整数最多 7 位
+      seg = (seg === '0') ? k : seg + k;
+    }
+    input.value = v.slice(0, v.length - seg.length) + seg;
   });
 }
 
@@ -1853,8 +1918,12 @@ function initKeypad() {
   });
 
   if (btnSave) btnSave.addEventListener('click', function () {
-    var amount = parseFloat(inputAmount.value);
-    if (!amount || amount <= 0) {
+    var amount = evalExpr(inputAmount.value); // 支持 12+3 这类表达式，保存时自动算出结果
+    if (amount === null) {
+      showToast('表达式还没写完哦，喵');
+      return;
+    }
+    if (amount <= 0) {
       showToast('金额要大于 0 哦');
       return;
     }
@@ -2371,10 +2440,11 @@ function renderChart() {
   }
 }
 
-// 展开大类的下钻明细 HTML：小类聚合，紧凑行仿流水样式，支持按金额 / 按最近时间排序
+// 展开大类的下钻明细 HTML：逐条列出所有关联记录（图标 + 小类名 + 备注 + 日期 + 金额），
+// 紧凑行仿流水样式，支持按金额 / 按时间排序
 function donutDetailHtml(data, rg) {
   if (!donutOpenCat) return '';
-  var subs = {};
+  var rows = [];
   data.records.forEach(function (r) {
     if (r.type !== 'expense') return;
     var k = monthKeyOf(r.date);
@@ -2382,17 +2452,16 @@ function donutDetailHtml(data, rg) {
     if (rg.to && k > rg.to) return;
     if (topCatName(data, r.categoryId) !== donutOpenCat) return;
     var c = catById(data, r.categoryId);
-    var name = c ? c.name : '其他';
-    if (!subs[name]) subs[name] = { amount: 0, count: 0, last: '', icon: c ? c.icon : '🐾' };
-    subs[name].amount += r.amount;
-    subs[name].count++;
-    if (r.date > subs[name].last) subs[name].last = r.date;
-  });
-  var rows = Object.keys(subs).map(function (k) {
-    return { name: k, amount: subs[k].amount, count: subs[k].count, last: subs[k].last, icon: subs[k].icon };
+    rows.push({
+      icon: c ? c.icon : '🐾',
+      name: c ? c.name : '其他',
+      note: r.note || '',
+      date: r.date,
+      amount: r.amount
+    });
   });
   if (donutSort === 'time') {
-    rows.sort(function (a, b) { return a.last < b.last ? 1 : a.last > b.last ? -1 : b.amount - a.amount; });
+    rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.amount - a.amount; });
   } else {
     rows.sort(function (a, b) { return b.amount - a.amount; });
   }
@@ -2405,12 +2474,12 @@ function donutDetailHtml(data, rg) {
     html += '<div class="detail-empty">这个范围内还没有明细喵 🐾</div>';
   } else {
     html += rows.map(function (r) {
-      var meta = r.count + '笔';
-      if (donutSort === 'time' && r.last) meta += ' · 最近 ' + r.last.slice(5).replace('-', '/');
       return '<div class="dd-row">'
         + '<span class="dd-icon">' + r.icon + '</span>'
-        + '<span class="dd-name">' + escapeHtml(r.name) + '</span>'
-        + '<span class="dd-meta">' + meta + '</span>'
+        + '<span class="dd-main"><span class="dd-name">' + escapeHtml(r.name) + '</span>'
+        + (r.note ? '<span class="dd-note">' + escapeHtml(r.note) + '</span>' : '')
+        + '</span>'
+        + '<span class="dd-date">' + r.date.slice(5).replace('-', '/') + '</span>'
         + '<span class="dd-amt">¥' + fmtMoney(r.amount) + '</span>'
         + '</div>';
     }).join('');

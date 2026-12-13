@@ -219,11 +219,11 @@ body {
 
 /* ---------- 记一笔：tab 栏中央猫耳凸起按钮 ---------- */
 .tab-add {
-  position: relative;
-  flex: 0 0 auto;
-  align-self: center;
-  /* 负 margin 让圆钮凸出 tabbar 上沿，形成“中间凸起”的视觉焦点 */
-  margin-top: -16px;
+  /* 绝对定位永远居中：不受 tab 数量影响，账户开/关都在导航栏正中央 */
+  position: absolute;
+  left: 50%;
+  margin-left: -27px;
+  top: -14px;
   width: 54px;
   height: 54px;
   border: 3px solid var(--card);
@@ -237,22 +237,6 @@ body {
   box-shadow: 0 5px 14px rgba(245, 166, 35, 0.4);
   transition: transform 0.12s ease;
 }
-
-/* 猫耳朵：两个小三角探出圆钮上沿 */
-.tab-add::before,
-.tab-add::after {
-  content: '';
-  position: absolute;
-  top: -9px;
-  width: 0;
-  height: 0;
-  border-left: 8px solid transparent;
-  border-right: 8px solid transparent;
-  border-bottom: 12px solid #f7b23e;
-}
-
-.tab-add::before { left: 5px; transform: rotate(-16deg); }
-.tab-add::after { right: 5px; transform: rotate(16deg); }
 
 .tab-add:active { transform: scale(0.92); }
 
@@ -274,6 +258,13 @@ body {
   /* 必须高于 .rec-row 的 z-index:1，否则滚动时账目行会盖住导航栏 */
   z-index: 10;
 }
+
+/* 中央加号的占位格：撑出空位，tab 不会钻到加号下面 */
+.tab-spacer { flex: 0 0 54px; }
+
+/* 账户开启后 5 个 tab：奇数个无法等宽平分居中，改为定宽 + 整行居中，加号依旧正中 */
+.tabbar.tabs6 { justify-content: center; gap: 6px; }
+.tabbar.tabs6 .tab { flex: 0 0 56px; }
 
 .tab {
   flex: 1;
@@ -400,6 +391,11 @@ body {
   background: none;
   color: var(--sub);
   font-size: 14px;
+  /* 图标 + 文字一行横排，不换行 */
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
   padding: 8px 18px;
   border-radius: 999px;
   cursor: pointer;
@@ -411,6 +407,8 @@ body {
   color: #fff;
   font-weight: 600;
 }
+
+.type-ico { font-size: 13px; line-height: 1; }
 
 .sheet-amount {
   display: flex;
@@ -536,6 +534,33 @@ body {
 }
 
 .cat-grid::-webkit-scrollbar { display: none; }
+
+/* 分类网格下方的页码小圆点（参考 IMG_9983）：提示可以左右滑动 */
+.cat-dots {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0 2px;
+}
+
+.cat-dots:empty { display: none; }
+
+.cat-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cat-dot.on {
+  width: 16px;
+  background: var(--primary);
+}
 
 .cat {
   border: none;
@@ -1114,7 +1139,7 @@ body {
   font-weight: 600;
 }
 
-/* 紧凑明细行：仿流水行——图标 + 名称 + 笔数 + 金额 */
+/* 紧凑明细行：仿流水行——图标 + 名称/备注 + 日期 + 金额，逐条列出所有记录 */
 .dd-row {
   display: flex;
   align-items: center;
@@ -1141,6 +1166,32 @@ body {
   flex: none;
   color: var(--sub);
   font-size: 11px;
+}
+
+/* 逐条记录行：名称+备注上下叠放，日期在右 */
+.dd-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.dd-main .dd-name { flex: none; }
+
+.dd-note {
+  font-size: 11px;
+  color: var(--sub);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.dd-date {
+  flex: none;
+  font-size: 11px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
 }
 
 .dd-amt {
