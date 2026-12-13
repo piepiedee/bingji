@@ -238,10 +238,24 @@ function saveAll(data) {
 var FISH_KEY = 'bingji_fish';
 var STREAK_KEY = 'bingji_streak';
 var BUDGET_KEY = 'bingji_budget';
+var BUDGET_CAT_KEY = 'bingji_budget_cats'; // 大类预算：{ 分类id: 金额 }，与总预算分开存
 var LASTCAT_KEY = 'bingji_lastcat';
 
 function getFish() { return parseInt(localStorage.getItem(FISH_KEY) || '0', 10) || 0; }
 function getBudget() { return parseFloat(localStorage.getItem(BUDGET_KEY) || '0') || 0; }
+
+function getCatBudgets() {
+  try {
+    var o = JSON.parse(localStorage.getItem(BUDGET_CAT_KEY) || '{}');
+    return (o && typeof o === 'object') ? o : {};
+  } catch (e) { return {}; }
+}
+function getCatBudget(id) { return parseFloat(getCatBudgets()[id]) || 0; }
+function setCatBudget(id, v) {
+  var o = getCatBudgets();
+  if (v > 0) o[id] = v; else delete o[id];
+  localStorage.setItem(BUDGET_CAT_KEY, JSON.stringify(o));
+}
 
 function getStreak() {
   try {
@@ -467,6 +481,8 @@ function showPage(pageId) {
   });
   if (pageId === 'page-chart') renderChart();
   if (pageId === 'page-me') renderMe();
+  if (pageId === 'page-budget') renderBudget();
+  if (pageId === 'page-account') renderAccount();
   // 分类管理是子页面，不显示「记一笔」悬浮按钮，避免界面拥挤
   var fab = document.getElementById('fabAdd');
   if (fab) fab.hidden = (pageId === 'page-cat');
@@ -558,11 +574,24 @@ function closeSimple(sheetId, maskId) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
 
-// ---------- 每月预算 ----------
-function openBudgetSheet() {
-  var b = getBudget();
+// ---------- 每月预算（总预算 + 大类预算共用一个表单） ----------
+var budgetEditTarget = null; // null = 总预算；否则为大类分类 id
+function openBudgetSheet(catId) {
+  budgetEditTarget = catId || null;
+  var title = document.getElementById('budgetSheetTitle');
+  var hint = document.getElementById('budgetHint');
   var input = document.getElementById('inputBudget');
-  if (input) input.value = b > 0 ? String(b) : '';
+  if (budgetEditTarget) {
+    var data = loadAll();
+    var c = catById(data, budgetEditTarget);
+    if (title) title.textContent = '「' + (c ? c.name : '分类') + '」预算';
+    if (hint) hint.textContent = '这个大类每月最多花这么多。填 0 保存 = 清除该分类预算。';
+    if (input) { var cb = getCatBudget(budgetEditTarget); input.value = cb > 0 ? String(cb) : ''; }
+  } else {
+    if (title) title.textContent = '每月预算';
+    if (hint) hint.textContent = '每个月花销不超过这个数，饼饼会盯着你的喵。填 0 保存 = 清除预算。';
+    if (input) { var b = getBudget(); input.value = b > 0 ? String(b) : ''; }
+  }
   openSimple('budgetSheet', 'budgetMask');
 }
 
@@ -576,7 +605,10 @@ function openBudgetSheet() {
   if (save) save.addEventListener('click', function () {
     var v = parseFloat(input.value);
     if (isNaN(v) || v < 0) v = 0;
-    if (v > 0) {
+    if (budgetEditTarget) {
+      setCatBudget(budgetEditTarget, v);
+      showToast(v > 0 ? '分类预算设好啦，饼饼盯着它喵 🎯' : '已清除该分类预算');
+    } else if (v > 0) {
       localStorage.setItem(BUDGET_KEY, String(v));
       showToast('预算设好啦，饼饼盯着你喵 🎯');
     } else {
@@ -586,8 +618,117 @@ function openBudgetSheet() {
     closeSimple('budgetSheet', 'budgetMask');
     renderFlow();
     renderMe();
+    renderBudget();
   });
 })();
+
+// ---------- 预算页：总览环 + 大类预算 ----------
+function renderBudget() {
+  var body = document.getElementById('budgetPageBody');
+  if (!body) return;
+  var data = loadAll();
+  var now = new Date();
+  var monthPrefix = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+  var total = getBudget();
+  var catBudgets = getCatBudgets();
+
+  // 本月支出按大类汇总
+  var spentByTop = {};
+  var mExp = 0;
+  data.records.forEach(function (r) {
+    if (r.type !== 'expense' || r.date.indexOf(monthPrefix) !== 0) return;
+    mExp += r.amount;
+    var c = catById(data, r.categoryId);
+    var topId = c ? (c.parentId || c.id) : null;
+    if (topId) spentByTop[topId] = (spentByTop[topId] || 0) + r.amount;
+  });
+
+  // 大类行：设了预算或本月有支出的才显示
+  var rows = topCats(data, 'expense').map(function (c) {
+    return { id: c.id, name: c.name, icon: c.icon, budget: catBudgets[c.id] || 0, spent: spentByTop[c.id] || 0 };
+  }).filter(function (r) { return r.budget > 0 || r.spent > 0; });
+  rows.sort(function (a, b) {
+    if (b.budget !== a.budget) return b.budget - a.budget;
+    return b.spent - a.spent;
+  });
+
+  var html = '';
+  // --- 本月总览环 ---
+  var pct = total > 0 ? Math.min(100, Math.round(mExp / total * 100)) : 0;
+  var over = total > 0 && mExp > total;
+  var segs = '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="var(--line)" stroke-width="5"></circle>';
+  if (total > 0) {
+    segs += '<circle cx="21" cy="21" r="15.9155" fill="none" stroke="' + (over ? 'var(--expense)' : 'var(--primary)') + '" stroke-width="5"'
+          + ' stroke-dasharray="' + pct + ' ' + (100 - pct) + '"'
+          + ' stroke-dashoffset="25" stroke-linecap="round"></circle>';
+  }
+  html += '<div class="chart-card">'
+        + '<div class="chart-card-title">' + (now.getMonth() + 1) + '月预算总览</div>'
+        + '<div class="donut-wrap">'
+        +   '<svg class="donut" viewBox="0 0 42 42" aria-label="预算环形图">' + segs + '</svg>'
+        +   '<div class="donut-center">'
+        +     (total > 0
+              ? '<span class="donut-label">' + (over ? '已超支' : '还剩') + '</span>'
+                + '<span class="donut-total ' + (over ? 'over-text' : 'ok-text') + '">¥' + fmtMoney(Math.abs(total - mExp)) + '</span>'
+              : '<span class="donut-label">还没设预算</span>'
+                + '<button class="ring-set-btn" id="btnBudgetRingSet" type="button">去设置 🎯</button>')
+        +   '</div>'
+        + '</div>'
+        + '<div class="budget-stats">'
+        +   '<div class="budget-stat"><div class="budget-stat-num">' + (total > 0 ? '¥' + fmtMoney(total) : '—') + '</div><div class="budget-stat-label">本月预算</div></div>'
+        +   '<div class="budget-stat"><div class="budget-stat-num expense">¥' + fmtMoney(mExp) + '</div><div class="budget-stat-label">已花</div></div>'
+        +   '<div class="budget-stat"><div class="budget-stat-num' + (over ? ' expense' : '') + '">' + (total > 0 ? '¥' + fmtMoney(total - mExp) : '—') + '</div><div class="budget-stat-label">' + (over ? '超支' : '剩余') + '</div></div>'
+        + '</div>'
+        + '</div>';
+
+  // --- 大类预算 ---
+  html += '<div class="chart-card">'
+        + '<div class="chart-card-title">大类预算 <span class="chart-card-hint">点分类设置 / 修改</span></div>';
+  if (rows.length === 0) {
+    html += '<div class="budget-none-hint">还没有分类预算喵。点下面的大类，给常花的类别设个上限吧：</div>';
+    topCats(data, 'expense').forEach(function (c) {
+      html += '<div class="cb-row" data-id="' + c.id + '">'
+            + '<div class="cb-head"><span class="cb-icon">' + c.icon + '</span><span class="cb-name">' + c.name + '</span>'
+            + '<span class="cb-amts">未设预算 ›</span></div>'
+            + '<div class="cb-none">点我设预算，饼饼帮你盯着喵</div>'
+            + '</div>';
+    });
+  } else {
+    rows.forEach(function (r) {
+      var rPct = r.budget > 0 ? Math.min(100, Math.round(r.spent / r.budget * 100)) : 0;
+      var rOver = r.budget > 0 && r.spent > r.budget;
+      html += '<div class="cb-row" data-id="' + r.id + '">'
+            + '<div class="cb-head"><span class="cb-icon">' + r.icon + '</span><span class="cb-name">' + r.name + '</span>'
+            + (r.budget > 0
+                ? '<span class="cb-amts">¥' + fmtMoney(r.spent) + ' / ¥' + fmtMoney(r.budget)
+                  + (rOver ? ' <span class="cb-over">超了!</span>' : '') + '</span>'
+                : '<span class="cb-amts">¥' + fmtMoney(r.spent) + ' · 未设预算 ›</span>')
+            + '</div>'
+            + (r.budget > 0
+                ? '<div class="cb-track"><div class="cb-fill' + (rOver ? ' over' : '') + '" style="width:' + rPct + '%"></div></div>'
+                : '<div class="cb-none">点我设预算，饼饼帮你盯着喵</div>')
+            + '</div>';
+    });
+  }
+  html += '</div>';
+
+  body.innerHTML = html;
+
+  var ringBtn = document.getElementById('btnBudgetRingSet');
+  if (ringBtn) ringBtn.addEventListener('click', function () { openBudgetSheet(null); });
+  body.querySelectorAll('.cb-row').forEach(function (row) {
+    row.addEventListener('click', function () { openBudgetSheet(row.dataset.id); });
+  });
+}
+
+// ---------- 账户（可选功能，默认关闭；完整实现在账户功能轮） ----------
+var ACCOUNT_ON_KEY = 'bingji_account_on';
+function accountOn() { return localStorage.getItem(ACCOUNT_ON_KEY) === '1'; }
+function renderAccount() {
+  var body = document.getElementById('accountBody');
+  if (!body) return;
+  body.innerHTML = '';
+}
 
 // ---------- 数据备份与恢复 ----------
 function openBackupSheet() { openSimple('backupSheet', 'backupMask'); }
@@ -1525,7 +1666,25 @@ renderFlow();
 
 (function testHooks() {
   var hash = window.location.hash;
-  if (hash === '#demo') {
+  if (hash === '#measure') {
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); renderFlow(); }
+    setTimeout(function () {
+      var app = document.querySelector('.app').getBoundingClientRect();
+      var tb = document.querySelector('.tabbar').getBoundingClientRect();
+      var out = {
+        inner: window.innerWidth,
+        scrollW: document.documentElement.scrollWidth,
+        bodyW: Math.round(document.body.getBoundingClientRect().width),
+        appW: Math.round(app.width), appL: Math.round(app.left),
+        tabbarW: Math.round(tb.width),
+        tabs: Array.prototype.map.call(document.querySelectorAll('.tab'), function (t) { return Math.round(t.getBoundingClientRect().width); })
+      };
+      var pre = document.createElement('pre');
+      pre.id = 'measureOut';
+      pre.textContent = 'MEASURE:' + JSON.stringify(out);
+      document.body.appendChild(pre);
+    }, 300);
+  } else if (hash === '#demo') {
     if (!demoOn()) {
       localStorage.setItem(DEMO_KEY, '1');
       syncDemoUI();
@@ -1573,6 +1732,19 @@ renderFlow();
     }
   } else if (hash === '#budget') {
     openBudgetSheet();
+  } else if (hash === '#budgetcatsheet') {
+    // 测试钩子：演示数据 + 打开「餐饮」大类预算表单
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-budget');
+    renderBudget();
+    openBudgetSheet('c_food');
+  } else if (hash === '#budgetpage') {
+    // 测试钩子：演示数据 + 总预算 3000 + 三个大类预算，看预算页
+    localStorage.setItem(BUDGET_KEY, '3000');
+    localStorage.setItem(BUDGET_CAT_KEY, JSON.stringify({ c_food: 800, c_transport: 300, c_shopping: 600 }));
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-budget');
+    renderBudget();
   } else if (hash === '#backup') {
     openBackupSheet();
   } else if (hash === '#about') {

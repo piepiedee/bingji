@@ -88,6 +88,11 @@
         </div>
       </section>
 
+      <!-- 预算 -->
+      <section class="page" id="page-budget">
+        <div id="budgetPageBody"></div>
+      </section>
+
       <!-- 我的 -->
       <section class="page" id="page-me">
         <div class="me-card" id="meCard"></div>
@@ -165,16 +170,19 @@
       <div class="icon-grid" id="iconGrid"></div>
     </section>
 
-    <!-- 底部导航 -->
+    <!-- 底部导航：账户 tab 默认隐藏，在「我的」页开启账户功能后插到第三位 -->
     <nav class="tabbar" aria-label="主导航">
       <button class="tab active" data-page="page-flow">
         <span class="tab-icon" aria-hidden="true">📒</span><span class="tab-label">流水</span>
       </button>
-      <button class="tab" data-page="page-account">
-        <span class="tab-icon" aria-hidden="true">💳</span><span class="tab-label">账户</span>
-      </button>
       <button class="tab" data-page="page-chart">
         <span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">图表</span>
+      </button>
+      <button class="tab" data-page="page-account" id="tabAccount" hidden>
+        <span class="tab-icon" aria-hidden="true">💳</span><span class="tab-label">账户</span>
+      </button>
+      <button class="tab" data-page="page-budget">
+        <span class="tab-icon" aria-hidden="true">🎯</span><span class="tab-label">预算</span>
       </button>
       <button class="tab" data-page="page-me">
         <span class="tab-icon" aria-hidden="true">😺</span><span class="tab-label">我的</span>
@@ -186,14 +194,14 @@
     <section class="sheet" id="budgetSheet" aria-label="每月预算" aria-hidden="true">
       <div class="sheet-head">
         <button class="sheet-cancel" id="btnBudgetCancel" type="button">取消</button>
-        <div class="sheet-title-mini">每月预算</div>
+        <div class="sheet-title-mini" id="budgetSheetTitle">每月预算</div>
         <button class="sheet-save" id="btnBudgetSave" type="button">保存</button>
       </div>
       <div class="sheet-amount">
         <span class="amount-sign">¥</span>
         <input type="number" inputmode="decimal" id="inputBudget" placeholder="0" min="0" step="1" aria-label="预算金额">
       </div>
-      <p class="budget-hint">每个月花销不超过这个数，饼饼会盯着你的喵。填 0 保存 = 清除预算。</p>
+      <p class="budget-hint" id="budgetHint">每个月花销不超过这个数，饼饼会盯着你的喵。填 0 保存 = 清除预算。</p>
     </section>
 
     <!-- 备份 半屏表单 -->

@@ -978,6 +978,131 @@ body {
 .key-expense::before { background: var(--primary); }
 .key-income::before { background: var(--income); }
 
+/* ---------- 预算页 ---------- */
+.chart-card-hint {
+  font-size: 11px;
+  color: var(--sub);
+  opacity: 0.75;
+  margin-left: 6px;
+}
+
+.donut-total.over-text { color: var(--expense); }
+.donut-total.ok-text { color: var(--income); }
+
+.ring-set-btn {
+  margin-top: 4px;
+  border: none;
+  background: var(--primary);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  font-family: inherit;
+  padding: 7px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.budget-stats {
+  display: flex;
+  margin-top: 14px;
+  background: var(--primary-soft);
+  border-radius: 10px;
+  padding: 10px 0;
+}
+
+.budget-stat {
+  flex: 1;
+  text-align: center;
+  min-width: 0;
+}
+
+.budget-stat + .budget-stat { border-left: 1px solid var(--line); }
+
+.budget-stat-num {
+  font-size: 14px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0 4px;
+}
+
+.budget-stat-num.expense { color: var(--expense); }
+
+.budget-stat-label {
+  font-size: 11px;
+  color: var(--sub);
+  margin-top: 2px;
+}
+
+.budget-none-hint {
+  font-size: 12px;
+  color: var(--sub);
+  line-height: 1.6;
+  padding: 2px 4px 10px;
+}
+
+.cb-row {
+  padding: 11px 4px;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.cb-row:active { background: var(--primary-soft); }
+
+.cb-row + .cb-row { border-top: 1px solid var(--line); }
+
+.cb-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 14px;
+}
+
+.cb-icon { font-size: 18px; }
+
+.cb-name { font-weight: 600; }
+
+.cb-amts {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--sub);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cb-over {
+  color: var(--expense);
+  font-weight: 700;
+}
+
+.cb-track {
+  height: 8px;
+  border-radius: 999px;
+  background: var(--line);
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.cb-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 0.4s ease;
+}
+
+.cb-fill.over { background: var(--expense); }
+
+.cb-none {
+  margin-top: 7px;
+  border-top: 2px dashed var(--line);
+  padding-top: 5px;
+  font-size: 11px;
+  color: var(--sub);
+  text-align: center;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sheet, .sheet-mask { transition: none; }
 }
@@ -1226,6 +1351,7 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .fish-fly { animation: none; opacity: 1; }
   .budget-fill { transition: none; }
+  .cb-fill { transition: none; }
   .tab .tab-icon { transition: none; }
   .confirm-dialog { transition: opacity 0.2s; transform: translate(-50%, -50%); }
   .confirm-dialog.open { transform: translate(-50%, -50%); }
