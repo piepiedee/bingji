@@ -18,7 +18,6 @@
       <div class="topbar-title"><span class="paw" aria-hidden="true">🐾</span><span class="app-name">饼饼记</span></div>
       <div class="topbar-right">
         <button class="icon-btn" id="btnTheme" type="button" aria-label="昼夜模式" title="昼夜模式">🌙</button>
-        <button class="demo-btn" id="btnDemo" type="button" aria-label="演示数据开关" title="演示数据开关">🐭</button>
         <div class="flip-cal" id="flipCal" title="今天">
           <div class="flip-panels">
             <div class="flip-panel"><span class="flip-month" id="flipMonth">··</span></div>
@@ -67,7 +66,7 @@
         <div id="chartBody" hidden>
           <div class="chart-card">
             <div class="chart-card-title chart-title-row">
-              <span>支出构成</span>
+              <span>支出</span>
               <div class="range-pills" id="donutRange" aria-label="时间范围">
                 <button class="range-pill active" data-range="month" type="button">本月</button>
                 <button class="range-pill" data-range="3m" type="button">近3月</button>
@@ -85,7 +84,6 @@
               </div>
             </div>
             <div class="donut-legend" id="donutLegend"></div>
-            <div class="donut-detail" id="donutDetail" hidden></div>
           </div>
           <div class="chart-card">
             <div class="chart-card-title chart-title-row">
@@ -153,6 +151,14 @@
       </div>
       <div class="cat-grid" id="catGrid"></div>
       <div class="subcat-row" id="subCatRow" hidden></div>
+      <div class="sheet-row">
+        <label for="inputDate">日期</label>
+        <input type="date" id="inputDate">
+      </div>
+      <div class="sheet-row">
+        <label for="inputNote">备注</label>
+        <input type="text" id="inputNote" placeholder="选填，最多 50 字" maxlength="50">
+      </div>
       <!-- 计算器式数字键盘（参考记账 App 经典布局：3×4 键位，右列功能键 + 完成键） -->
       <div class="keypad" id="keypad" aria-label="数字键盘">
         <button class="key" data-key="7" type="button">7</button>
@@ -167,14 +173,6 @@
         <button class="key" data-key="0" type="button">0</button>
         <button class="key" data-key="00" type="button">00</button>
         <button class="key key-done" data-key="done" type="button">完成</button>
-      </div>
-      <div class="sheet-row">
-        <label for="inputDate">日期</label>
-        <input type="date" id="inputDate">
-      </div>
-      <div class="sheet-row">
-        <label for="inputNote">备注</label>
-        <input type="text" id="inputNote" placeholder="选填，最多 50 字" maxlength="50">
       </div>
       <button class="rec-delete" id="btnRecDelete" type="button" hidden>删除这笔账目</button>
     </section>
@@ -328,6 +326,10 @@
         <p class="about-text">一只傲娇三花猫开的记账小铺。她嘴上说「才不想帮你记账」，却把你的每一笔都记得清清楚楚。</p>
         <p class="about-text">🔒 账目只保存在本机浏览器里，不上传任何服务器。换设备前记得用「导出备份」。</p>
         <p class="about-text about-credit">伙伴：狸花猫（敬请期待）· 素材慢慢画，功能慢慢加</p>
+        <div class="about-demo" id="aboutDemoRow" role="switch" aria-checked="false" aria-label="演示数据开关">
+          <div class="about-demo-text">🐭 演示数据<small>快速看看示例数据长啥样，关掉即回到你的真实账本</small></div>
+          <span class="mini-switch" id="btnDemoAbout" aria-hidden="true"></span>
+        </div>
       </div>
     </section>
 

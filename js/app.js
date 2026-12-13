@@ -1045,7 +1045,35 @@ var EASTER_EGGS = [
   '偷偷告诉你：你的钱包有在变瘦哦',
   '这笔花得值不值，饼饼才不会告诉你',
   '今天也是努力生活的人类呢 ✨',
-  '饼饼在旁边看着你，继续加油喵'
+  '饼饼在旁边看着你，继续加油喵',
+  '哼，才不是担心你，只是顺便看了一眼',
+  '又记了一笔？你比饼饼想的勤快嘛',
+  '小鱼干罐子又满了一格 🐟',
+  '钱就像指缝里的沙子，记清楚才抓得住',
+  '饼饼嗅了嗅，今天有「认真生活」的味道',
+  '才不是在意你花了多少，是在意你会不会心疼',
+  '这笔记下了，饼饼的尾巴摇了一下（表示认可）',
+  '人类真奇怪，记完账才安心',
+  '加油，小鱼干攒满了饼饼就考虑夸你（也许）',
+  '你今天的自制力 +1 小鱼干',
+  '嘶——不对，是喵～饼饼替你高兴',
+  '账本厚了一页，底气多了一分',
+  '饼饼打了个哈欠，还是陪你记完了',
+  '别误会，我不是在为你加油，是路过顺便看看',
+  '每一笔账，都是写给未来自己的情书 💌',
+  '今天的你也成功守住了钱包，饼饼点头（轻微）',
+  '小鱼干说想跟你聊聊 🐟',
+  '记账就像梳毛，一天一次毛毛顺',
+  '哼，你的支出曲线比饼饼的毛还顺',
+  '饼饼已把这笔记下，之后要乖哦',
+  '星空很美，但不如记账的你美（饼饼才没说）',
+  '又记一笔，离财务自由更近一步',
+  '饼饼的胡须抖了抖，感应到你今天做对了什么',
+  '钱要记清楚，花得才踏实，像饼饼的午睡一样',
+  '你比小鱼干还持久',
+  '今日饼饼心情：莫名其妙地好（别问）',
+  '这笔是饼饼认真记的，要乖',
+  '哼，其实……你还不错，有一点点'
 ];
 function getEggs() {
   try {
@@ -1053,13 +1081,13 @@ function getEggs() {
     return Array.isArray(a) ? a : [];
   } catch (e) { return []; }
 }
-// 记账成功后 20% 概率触发彩蛋，记录下来供回顾
+// 记账成功后 55% 概率触发彩蛋（用户要求多触达），记录下来供回顾
 function maybeEasterEgg() {
-  if (Math.random() >= 0.2) return null;
+  if (Math.random() >= 0.55) return null;
   var text = EASTER_EGGS[Math.floor(Math.random() * EASTER_EGGS.length)];
   var eggs = getEggs();
   eggs.unshift({ date: todayStr(), text: text });
-  if (eggs.length > 10) eggs = eggs.slice(0, 10);
+  if (eggs.length > 20) eggs = eggs.slice(0, 20);
   localStorage.setItem(EGG_KEY, JSON.stringify(eggs));
   return text;
 }
@@ -1296,7 +1324,7 @@ function importBackup() {
 })();
 
 // ---------- 关于 ----------
-function openAboutSheet() { openSimple('aboutSheet', 'aboutMask'); }
+function openAboutSheet() { syncDemoUI(); openSimple('aboutSheet', 'aboutMask'); }
 
 (function initAboutSheet() {
   var mask = document.getElementById('aboutMask');
@@ -1316,20 +1344,22 @@ function flyFishReward(text) {
   setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 1500);
 }
 
-// ---------- 演示数据开关 ----------
+// ---------- 演示数据开关（入口在「关于饼饼记」里） ----------
 function syncDemoUI() {
-  var btn = document.getElementById('btnDemo');
+  var btn = document.getElementById('btnDemoAbout');
+  var row = document.getElementById('aboutDemoRow');
   var banner = document.getElementById('demoBanner');
   var on = demoOn();
   if (btn) btn.classList.toggle('on', on);
+  if (row) row.setAttribute('aria-checked', on ? 'true' : 'false');
   if (banner) banner.hidden = !on;
 }
 
 (function initDemoToggle() {
-  var btn = document.getElementById('btnDemo');
-  if (!btn) return;
+  var row = document.getElementById('aboutDemoRow');
+  if (!row) return;
   syncDemoUI();
-  btn.addEventListener('click', function () {
+  row.addEventListener('click', function () {
     var on = !demoOn();
     localStorage.setItem(DEMO_KEY, on ? '1' : '0');
     syncDemoUI();
@@ -2269,16 +2299,17 @@ function renderChart() {
     legend.innerHTML = items.map(function (it, i) {
       var pct = totalExp > 0 ? (it.amount / totalExp * 100) : 0;
       var open = donutOpenCat === it.name;
+      // 展开时明细直接内联在这一行下方
       return '<div class="legend-row' + (open ? ' legend-open' : '') + '" data-cat="' + escapeHtml(it.name) + '" role="button" tabindex="0">'
            + '<span class="legend-dot" style="background:' + CHART_COLORS[i % CHART_COLORS.length] + '"></span>'
            + '<span class="legend-name">' + escapeHtml(it.name) + '</span>'
            + '<span class="legend-pct">' + pct.toFixed(1) + '%</span>'
            + '<span class="legend-amt">¥' + fmtMoney(it.amount) + '</span>'
            + '<span class="legend-caret" aria-hidden="true">' + (open ? '▾' : '▸') + '</span>'
-           + '</div>';
+           + '</div>'
+           + (open ? donutDetailHtml(data, rg) : '');
     }).join('');
   }
-  renderDonutDetail(data, rg);
 
   // --- 收支趋势：自然年 12 个月，横滑，默认当前月为最右列 ---
   var ty = trendYear || now.getFullYear();
@@ -2340,11 +2371,9 @@ function renderChart() {
   }
 }
 
-// 展开大类的下钻明细：小类聚合，支持按金额 / 按最近时间排序
-function renderDonutDetail(data, rg) {
-  var box = document.getElementById('donutDetail');
-  if (!box) return;
-  if (!donutOpenCat) { box.hidden = true; box.innerHTML = ''; return; }
+// 展开大类的下钻明细 HTML：小类聚合，紧凑行仿流水样式，支持按金额 / 按最近时间排序
+function donutDetailHtml(data, rg) {
+  if (!donutOpenCat) return '';
   var subs = {};
   data.records.forEach(function (r) {
     if (r.type !== 'expense') return;
@@ -2354,23 +2383,20 @@ function renderDonutDetail(data, rg) {
     if (topCatName(data, r.categoryId) !== donutOpenCat) return;
     var c = catById(data, r.categoryId);
     var name = c ? c.name : '其他';
-    if (!subs[name]) subs[name] = { amount: 0, count: 0, last: '' };
+    if (!subs[name]) subs[name] = { amount: 0, count: 0, last: '', icon: c ? c.icon : '🐾' };
     subs[name].amount += r.amount;
     subs[name].count++;
     if (r.date > subs[name].last) subs[name].last = r.date;
   });
   var rows = Object.keys(subs).map(function (k) {
-    return { name: k, amount: subs[k].amount, count: subs[k].count, last: subs[k].last };
+    return { name: k, amount: subs[k].amount, count: subs[k].count, last: subs[k].last, icon: subs[k].icon };
   });
   if (donutSort === 'time') {
     rows.sort(function (a, b) { return a.last < b.last ? 1 : a.last > b.last ? -1 : b.amount - a.amount; });
   } else {
     rows.sort(function (a, b) { return b.amount - a.amount; });
   }
-  var total = 0;
-  rows.forEach(function (r) { total += r.amount; });
-  var html = '<div class="detail-head">'
-    + '<span class="detail-title">' + escapeHtml(donutOpenCat) + ' · 小类明细</span>'
+  var html = '<div class="legend-detail"><div class="detail-head">'
     + '<span class="detail-sort">'
     + '<button type="button" class="sort-btn' + (donutSort === 'amount' ? ' active' : '') + '" data-sort="amount">按金额</button>'
     + '<button type="button" class="sort-btn' + (donutSort === 'time' ? ' active' : '') + '" data-sort="time">按时间</button>'
@@ -2379,19 +2405,18 @@ function renderDonutDetail(data, rg) {
     html += '<div class="detail-empty">这个范围内还没有明细喵 🐾</div>';
   } else {
     html += rows.map(function (r) {
-      var pct = total > 0 ? (r.amount / total * 100) : 0;
       var meta = r.count + '笔';
       if (donutSort === 'time' && r.last) meta += ' · 最近 ' + r.last.slice(5).replace('-', '/');
-      return '<div class="detail-row">'
-        + '<span class="detail-name">' + escapeHtml(r.name) + '</span>'
-        + '<span class="detail-meta">' + meta + '</span>'
-        + '<span class="detail-bar"><i style="width:' + pct.toFixed(1) + '%"></i></span>'
-        + '<span class="detail-amt">¥' + fmtMoney(r.amount) + '</span>'
+      return '<div class="dd-row">'
+        + '<span class="dd-icon">' + r.icon + '</span>'
+        + '<span class="dd-name">' + escapeHtml(r.name) + '</span>'
+        + '<span class="dd-meta">' + meta + '</span>'
+        + '<span class="dd-amt">¥' + fmtMoney(r.amount) + '</span>'
         + '</div>';
     }).join('');
   }
-  box.innerHTML = html;
-  box.hidden = false;
+  html += '</div>';
+  return html;
 }
 
 // 图表交互：范围 pills / 图例与色块展开 / 明细排序 / 年份切换（事件委托，只绑一次）
@@ -2416,6 +2441,12 @@ function renderDonutDetail(data, rg) {
   var legend = document.getElementById('donutLegend');
   if (legend) {
     legend.addEventListener('click', function (e) {
+      var sbtn = e.target.closest('.sort-btn');
+      if (sbtn) {
+        donutSort = sbtn.getAttribute('data-sort');
+        renderChart();
+        return;
+      }
       var row = e.target.closest('.legend-row');
       if (row) toggleCat(row.getAttribute('data-cat'));
     });
@@ -2425,15 +2456,6 @@ function renderDonutDetail(data, rg) {
     svg.addEventListener('click', function (e) {
       var seg = e.target.closest('.donut-seg');
       if (seg) toggleCat(seg.getAttribute('data-cat'));
-    });
-  }
-  var detail = document.getElementById('donutDetail');
-  if (detail) {
-    detail.addEventListener('click', function (e) {
-      var btn = e.target.closest('.sort-btn');
-      if (!btn) return;
-      donutSort = btn.getAttribute('data-sort');
-      renderChart();
     });
   }
   var prev = document.getElementById('trendPrev');
