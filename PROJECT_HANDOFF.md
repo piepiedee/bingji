@@ -11,8 +11,10 @@
 
 ## Current Status
 
-- **M6 LAUNCHED** (2026-12-13). GitHub Pages live. Batches 1–6 all done; batch 6 committed in this handoff refresh.
-- **Worktree clean** after this handoff commit. No pending code.
+- **M6 LAUNCHED** (2026-12-13). GitHub Pages live. Batches 1–7 all done.
+- **Batch 7 (12-14)**: favicon (🐾 `assets/favicon.svg` + `.png` fallback) + frosted-glass tabbar (`--tabbar-bg` rgba tint + `backdrop-filter: blur(14px)`, light/dark variants) + mobile auto-update check: `<meta name="bingji-version" content="YYYYMMDD.N">` in index.html; `versionCheck()` in app.js fetches index.html with `cache:'no-store'` on open (+2s) and on pull-to-refresh, toasts + auto-reloads once on mismatch (sessionStorage guard prevents loops; ledger safe in localStorage).
+- **⚠️ Release ritual**: every time you deploy a change to GitHub Pages, bump the `bingji-version` meta (date.N) or phones won't auto-update.
+- **Me page trimmed (12-14)**: 「音效震动」row removed (it was the app's only sound toggle — sound now defaults on, no UI to turn it off; revisit if user wants it back elsewhere) and 「每月预算」row removed (budget setup lives in the budget tab's 「去设置」).
 - **Preview**: port **8123** (`python -m http.server 8123`); curl first to confirm served content is really Bingji. Screenshot method + test hooks: AGENT.md § Rules / § Test Hooks.
 - **Next**: user drives. Phase-2 candidates below are not launch-blocking.
 
@@ -49,4 +51,5 @@ Easter-egg copy expansion, emoji → cat art swap, more gesture polish. Details 
 
 ## 💡 Suggestions (AI proposes, user decides)
 
-- (none right now)
+- Favicon is a placeholder 🐾 emoji; swap for real logo art later (logo_a.svg exists in `assets/`).
+- Version bump is manual; could later auto-stamp from build time if that ever becomes annoying.

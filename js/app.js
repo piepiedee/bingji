@@ -523,7 +523,6 @@ function renderMe() {
   var hour = new Date().getHours();
   var greet = hour < 5 ? '夜猫子注意' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
   var quip = ME_QUIPS[new Date().getDate() % ME_QUIPS.length];
-  var budget = getBudget();
   var nick = localStorage.getItem(NICK_KEY) || '记账人';
   card.innerHTML =
     '<div class="me-top">' +
@@ -545,9 +544,7 @@ function renderMe() {
       (accountOn() ? '<button class="mini-btn" id="btnAccQuickAdd" type="button">＋ 添加账户</button>' : '') +
       '<span class="mini-switch' + (accountOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemShop">🛍 小鱼干商店<span class="list-item-note">🐟 ' + fish + '</span></div>' +
-    '<div class="list-item" id="itemSound">🔔 音效震动<span class="list-item-note">' + (soundOn() ? '开启' : '关闭') + '</span><span class="mini-switch' + (soundOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemEgg">🥚 饼饼的碎碎念<span class="list-item-note">' + (getEggs().length ? getEggs().length + ' 条彩蛋' : '去看看') + '</span></div>' +
-    '<div class="list-item" id="itemBudget">🎯 每月预算<span class="list-item-note">' + (budget > 0 ? '¥' + fmtMoney(budget) : '未设置') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
     '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.4</span></div>';
@@ -589,18 +586,8 @@ function wireMeItems() {
   });
   var itemShop = document.getElementById('itemShop');
   if (itemShop) itemShop.addEventListener('click', openShopSheet);
-  var itemSound = document.getElementById('itemSound');
-  if (itemSound) itemSound.addEventListener('click', function () {
-    var on = !soundOn();
-    if (on) localStorage.removeItem(SOUND_ON_KEY); else localStorage.setItem(SOUND_ON_KEY, '0');
-    renderMe();
-    if (on) feedbackClick(); // 开启时立刻“咖嗒”一声试听
-    showToast(on ? '音效震动已开启，记账咖嗒咖嗒～' : '音效震动已关闭，安静记账');
-  });
   var itemEgg = document.getElementById('itemEgg');
   if (itemEgg) itemEgg.addEventListener('click', openEggSheet);
-  var itemBudget = document.getElementById('itemBudget');
-  if (itemBudget) itemBudget.addEventListener('click', openBudgetSheet);
   var itemCat = document.getElementById('itemCatMgmt');
   if (itemCat) itemCat.addEventListener('click', function () {
     showPage('page-cat');
@@ -1060,8 +1047,39 @@ function pullDoRefresh() {
     renderFlow();
     pullReset();
     showToast('刷新成功，账本最新啦 🐾');
+    if (window.bingjiVersionCheck) window.bingjiVersionCheck();
   }, 600);
 }
+
+// ---------- 版本检查：手机缓存了旧版时，自动刷新到最新版 ----------
+// 原理：index.html 里有一个 <meta name="bingji-version"> 版本号；
+// 这里用 cache:'no-store' 绕过手机缓存去问服务器“现在最新是哪版”，
+// 不一样就提示并自动重载一次（账本存在 localStorage，重载不会丢）。
+(function versionCheck() {
+  var meta = document.querySelector('meta[name="bingji-version"]');
+  if (!meta) return;
+  var current = meta.getAttribute('content');
+  // 防死循环：如果刚自动重载过，本次打开就不再检查（避免版本号没更新时无限刷新）
+  if (sessionStorage.getItem('bingji_reloaded_once')) {
+    sessionStorage.removeItem('bingji_reloaded_once');
+    return;
+  }
+  function check() {
+    fetch('./index.html?_v=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.ok ? r.text() : ''; })
+      .then(function (html) {
+        var m = html.match(/name="bingji-version"\s+content="([^"]+)"/);
+        if (!m || m[1] === current) return;
+        sessionStorage.setItem('bingji_reloaded_once', '1');
+        showToast('发现新版本，马上为你刷新 🐾');
+        setTimeout(function () { location.reload(); }, 900);
+      })
+      .catch(function () { /* 断网等情况：安静跳过，不影响记账 */ });
+  }
+  window.bingjiVersionCheck = check;
+  // 打开页面后稍等片刻检查一次（不阻塞首屏）
+  setTimeout(check, 2000);
+})();
 (function initPullRefresh() {
   var pages = document.querySelector('.pages');
   var flow = document.getElementById('page-flow');

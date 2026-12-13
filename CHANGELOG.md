@@ -14,6 +14,7 @@
 - 12-13 第四批：分类 3 行横滑、紧凑键盘、Demo 移关于页、彩蛋 36 条 55%、图表内联展开、夜间黑字修复、toast 层级、猫耳按钮
 - 12-13 第五批：`evalExpr()` 加减表达式（保存自动结算）、分类页码圆点、图表明细逐条记录、删提示文字、tabs6 定宽居中、去猫耳
 - 12-14 第六批：流水页滚动泄漏修复（`.sheet` visibility）、记一笔/分类编辑全屏表单、我的页三件套（昵称✏️/sticky 资料卡/头像选择）、Safari 双击缩放禁用（touch-action）、翻历中缝删除、图标式 tab 栏（去文字+激活圆点）、账户行内添加按钮、5tab 加号居中修正（spacer 120px）
+- 12-14 第七批：版本检查自动刷新（`versionCheck` IIFE，no-store fetch 对比 meta 版本号，防死循环 flag，下拉刷新也触发检查）；我的页精简：移除「音效震动」行（全应用唯一开关，音效默认开）与「每月预算」行（预算设置归预算 tab 的「去设置」）
 
 ## css/style.css（~2100 行）
 
@@ -22,6 +23,7 @@
 - 12-13 第四批：分类 3 行横滑、紧凑键盘、`button { color: inherit }` 修夜间黑字、toast z-index 50
 - 12-13 第五批：去猫耳、＋号绝对定位居中 + `.tab-spacer`、`.tabs6` 定宽居中、`.type-btn` inline-flex 横排、`.cat-dots` 页码圆点、`.dd-main/.dd-note/.dd-date` 逐条明细行
 - 12-14 第六批：`.sheet` visibility 修滚动泄漏、`#sheet` 全屏 flex + `.sheet-scroll`、`.me-card` sticky、`.me-avatar` 角标、`.nick-edit`、`.mini-btn` 账户行内按钮、`.avatar-grid`、`.tab-icon` 27px + `.tab.active::after` 圆点、`:has()` 5tab spacer 120px
+- 12-14 第七批：底部导航毛玻璃——`--tabbar-bg` 半透变量（日/夜各一）+ `backdrop-filter: blur(14px)`（含 `-webkit-` 前缀）
 
 ## index.html（~360 行）
 
@@ -29,6 +31,7 @@
 - 12-13：预算 tab、月历容器、图表范围选择器/趋势容器、账户页、商店、关于页（Demo 开关）、翻历卡片、记一笔内分类管理入口
 - 12-13 第五批：键盘 4×4（右列 今天/＋/－/＝）、金额输入 `type="text"`、`#catDots` 圆点、`.tab-spacer`、类型按钮 💸/💰 图标、删预算提示文字
 - 12-14 第六批：tab 栏去文字标签、记一笔表单加 `.sheet-scroll` 包裹、新增 `avatarSheet` 头像选择面板
+- 12-14 第七批：favicon（🐾 SVG + PNG 兜底，`assets/favicon.*`）、`<meta name="bingji-version">` 版本戳（发布时手动 +1）
 
 ## AGENT.md（项目规则）
 

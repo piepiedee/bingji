@@ -15,6 +15,7 @@
   --line: #F0E4D2;
   --danger-soft: #FBEAE8; /* 删除按钮按下底色 */
   --card-alt: #FFFCF5;    /* 小类行等微差底色 */
+  --tabbar-bg: rgba(255, 255, 255, 0.62); /* 底部导航毛玻璃底色（日间） */
   --radius: 14px;
 }
 
@@ -31,6 +32,7 @@
   --line: #3B3327;
   --danger-soft: #3A2523;
   --card-alt: #241F17;
+  --tabbar-bg: rgba(42, 36, 27, 0.62);    /* 底部导航毛玻璃底色（夜间） */
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -247,7 +249,10 @@ button, a, input, select, textarea { touch-action: manipulation; }
   right: 0;
   bottom: 0;
   display: flex;
-  background: var(--card);
+  /* 毛玻璃导航：半透底色 + 背景模糊，账目从下面滑过时仍可读 */
+  background: var(--tabbar-bg);
+  -webkit-backdrop-filter: blur(14px); /* Safari/iOS 需要带前缀的版本 */
+  backdrop-filter: blur(14px);
   border-top: 1px solid var(--line);
   padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
   /* 必须高于 .rec-row 的 z-index:1，否则滚动时账目行会盖住导航栏 */
