@@ -2090,6 +2090,10 @@ renderFlow();
       var tb = document.querySelector('.tabbar').getBoundingClientRect();
       var out = {
         inner: window.innerWidth,
+        innerH: window.innerHeight,
+        docH: document.documentElement.clientHeight,
+        appH: Math.round(document.querySelector('.app').getBoundingClientRect().height),
+        tabTop: Math.round(document.querySelector('.tabbar').getBoundingClientRect().top),
         scrollW: document.documentElement.scrollWidth,
         bodyW: Math.round(document.body.getBoundingClientRect().width),
         appW: Math.round(app.width), appL: Math.round(app.left),
@@ -2239,6 +2243,15 @@ renderFlow();
       openSheet(null);
       openAccPickSheet();
     }
+  } else if (hash === '#flowbot') {
+    // 测试钩子：演示数据 + 流水页滚动到底部，验证最后一笔账不被 tabbar/FAB 压住
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-flow');
+    renderFlow();
+    setTimeout(function () {
+      var p = document.querySelector('.pages');
+      if (p) p.scrollTop = p.scrollHeight;
+    }, 300);
   } else if (hash === '#confirm') {
     // 测试钩子：演示数据 + 流水页 + 弹出删除二次确认弹窗
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }

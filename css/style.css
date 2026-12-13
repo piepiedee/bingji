@@ -163,7 +163,8 @@ body {
 .pages {
   flex: 1;
   overflow-y: auto;
-  padding: 4px 16px 120px;
+  /* 底部留白要盖住 tabbar(约62px) + FAB(顶到152px)，否则最后一笔账会被 + 号压住 */
+  padding: 4px 16px 172px;
 }
 
 .page { display: none; }
@@ -216,6 +217,7 @@ body {
   position: absolute;
   right: 20px;
   bottom: 96px;
+  z-index: 11;
   width: 56px;
   height: 56px;
   border: none;
@@ -245,6 +247,8 @@ body {
   background: var(--card);
   border-top: 1px solid var(--line);
   padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
+  /* 必须高于 .rec-row 的 z-index:1，否则滚动时账目行会盖住导航栏 */
+  z-index: 10;
 }
 
 .tab {
