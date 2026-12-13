@@ -753,6 +753,27 @@ function accById(data, id) {
   for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
   return null;
 }
+// 账户余额 = 初始余额 + 挂钩该账户的收入 - 挂钩该账户的支出
+function accBalance(data, id) {
+  var a = accById(data, id);
+  var bal = (a && typeof a.opening === 'number') ? a.opening : 0;
+  data.records.forEach(function (r) {
+    if (r.accountId !== id) return;
+    bal += (r.type === 'income' ? r.amount : -r.amount);
+  });
+  return bal;
+}
+// 本月收入/支出（资产总览卡片用）
+function monthTotals(data) {
+  var now = new Date();
+  var mk = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
+  var inc = 0, exp = 0;
+  data.records.forEach(function (r) {
+    if (monthKeyOf(r.date) !== mk) return;
+    if (r.type === 'income') inc += r.amount; else exp += r.amount;
+  });
+  return { inc: inc, exp: exp };
+}
 
 function renderAccount() {
   var body = document.getElementById('accountBody');
@@ -770,11 +791,29 @@ function renderAccount() {
   }
   var counts = {};
   data.records.forEach(function (r) { if (r.accountId) counts[r.accountId] = (counts[r.accountId] || 0) + 1; });
-  body.innerHTML = '<div class="list-card">' + accs.map(function (a) {
+  // 资产总览卡片：总资产 + 本月收支
+  var total = 0;
+  accs.forEach(function (a) { total += accBalance(data, a.id); });
+  var mt = monthTotals(data);
+  var summary =
+    '<div class="asset-summary">' +
+      '<div class="asset-total">' +
+        '<div class="asset-total-label">总资产</div>' +
+        '<div class="asset-total-num">¥' + fmtMoney(total) + '</div>' +
+        '<div class="asset-total-hint">' + accs.length + ' 个账户合计 · 含初始余额</div>' +
+      '</div>' +
+      '<div class="asset-month">' +
+        '<div class="asset-month-item"><span>本月收入</span><b class="income">+' + fmtMoney(mt.inc) + '</b></div>' +
+        '<div class="asset-month-item"><span>本月支出</span><b class="expense">-' + fmtMoney(mt.exp) + '</b></div>' +
+        '<div class="asset-month-item"><span>本月结余</span><b>' + fmtMoney(mt.inc - mt.exp) + '</b></div>' +
+      '</div>' +
+    '</div>';
+  body.innerHTML = summary + '<div class="list-card">' + accs.map(function (a) {
+    var bal = accBalance(data, a.id);
     return '<div class="list-item acc-row" data-id="' + a.id + '">' +
       '<span class="acc-icon" aria-hidden="true">' + a.icon + '</span>' +
-      '<span class="acc-name">' + escapeHtml(a.name) + '</span>' +
-      '<span class="list-item-note">' + (counts[a.id] || 0) + ' 笔</span>' +
+      '<span class="acc-name">' + escapeHtml(a.name) + '<span class="acc-count">' + (counts[a.id] || 0) + ' 笔</span></span>' +
+      '<span class="acc-bal' + (bal < 0 ? ' neg' : '') + '">¥' + fmtMoney(bal) + '</span>' +
       '<span class="acc-actions">' +
         '<button class="acc-edit" type="button" data-id="' + a.id + '" aria-label="编辑">✏️</button>' +
         '<button class="acc-del" type="button" data-id="' + a.id + '" aria-label="删除">🗑</button>' +
@@ -818,6 +857,8 @@ function openAccSheet(id) {
   if (title) title.textContent = a ? '编辑账户' : '添加账户';
   var input = document.getElementById('inputAccName');
   if (input) input.value = a ? a.name : '';
+  var oi = document.getElementById('inputAccOpening');
+  if (oi) oi.value = (a && typeof a.opening === 'number') ? a.opening : '';
   renderAccIcons();
   openSimple('accSheet', 'accMask');
 }
@@ -846,15 +887,21 @@ function renderAccIcons() {
   if (save) save.addEventListener('click', function () {
     var name = (input ? input.value : '').trim();
     if (!name) { showToast('给账户起个名字吧'); return; }
+    var oi = document.getElementById('inputAccOpening');
+    var opening = 0;
+    if (oi && String(oi.value).trim() !== '') {
+      var v = parseFloat(oi.value);
+      if (!isNaN(v)) opening = v;
+    }
     var data = loadAll();
     if (!Array.isArray(data.accounts)) data.accounts = [];
     if (accSheetState.editingId) {
       data.accounts.forEach(function (a) {
-        if (a.id === accSheetState.editingId) { a.name = name; a.icon = accSheetState.icon; }
+        if (a.id === accSheetState.editingId) { a.name = name; a.icon = accSheetState.icon; a.opening = opening; }
       });
       showToast('账户已更新 ✓');
     } else {
-      data.accounts.push({ id: 'acc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: name, icon: accSheetState.icon });
+      data.accounts.push({ id: 'acc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: name, icon: accSheetState.icon, opening: opening });
       showToast('账户添加成功 🐾');
     }
     saveAll(data);
@@ -2212,17 +2259,17 @@ renderFlow();
     renderChart();
     var ts = document.getElementById('trendScroll');
     if (ts && ts.scrollIntoView) ts.scrollIntoView({ block: 'center' });
-  } else if (hash === '#account' || hash === '#accsheet' || hash === '#accpick') {
-    // 测试钩子：开启账户功能 + 演示数据 + 预置三个账户
+  } else if (hash === '#account' || hash === '#accsheet' || hash === '#accpick' || hash === '#asset') {
+    // 测试钩子：开启账户功能 + 演示数据 + 预置三个账户（带初始余额）
     if (!accountOn()) localStorage.setItem(ACCOUNT_ON_KEY, '1');
     syncAccountTab();
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
     var dA = loadAll();
     if (!Array.isArray(dA.accounts) || !dA.accounts.length) {
       dA.accounts = [
-        { id: 'acc-1', name: '工资卡', icon: '🏦' },
-        { id: 'acc-2', name: '微信', icon: '📱' },
-        { id: 'acc-3', name: '支付宝', icon: '💰' }
+        { id: 'acc-1', name: '工资卡', icon: '🏦', opening: 5000 },
+        { id: 'acc-2', name: '微信', icon: '📱', opening: 268.5 },
+        { id: 'acc-3', name: '支付宝', icon: '💰', opening: 120 }
       ];
       dA.records.forEach(function (r, i) {
         if (i % 3 === 0) r.accountId = 'acc-1';
@@ -2230,7 +2277,7 @@ renderFlow();
       });
       saveAll(dA);
     }
-    if (hash === '#account') {
+    if (hash === '#account' || hash === '#asset') {
       showPage('page-account');
       renderAccount();
     } else if (hash === '#accsheet') {
