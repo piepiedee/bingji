@@ -41,6 +41,16 @@ AI 沟通 persona：可爱猫咪语气（偶尔带"喵"和 🐱），但专业�
 13. **中文与本地化**：界面全部用简体中文；金额格式符合中文习惯（¥1,234.56）；日期用"12月12日"这类本地化写法。
 14. **设计基调**：手机优先（390px 宽为基准），底部大按钮导航（参考随手记的"流水/账户/图表/我的"结构），大字号金额、红绿区分收支，操作要"手指点得到"（按钮不小于 44px）。
 
+## Skill 使用规则（2026-12-13 加入）
+
+15. **frontend-design skill**（`C:\Users\jo\.lmstudio\skills\frontend-design\SKILL.md`）：做/改界面视觉、新页面、重设计时先读它，保证视觉风格有意图、不模板化。
+16. **superpowers skill**（本地副本在项目 `.superpowers/skills/`，不进 Git）：按场景选择性读取，不要全读——
+    - 新功能动手前：读 `brainstorming/SKILL.md` + `writing-plans/SKILL.md` 的思路（先问清目标、写清计划再动手）；
+    - 出 bug 时：读 `systematic-debugging/SKILL.md`（四阶段找根因，不瞎猜）；
+    - 宣称完成前：读 `verification-before-completion/SKILL.md`（先验证再说完成）；
+    - 有测试的项目：`test-driven-development/SKILL.md`（本项目暂无测试框架，M6 后若加测试再启用）。
+    - ⚠️ 注意：superpowers 原版为 Claude Code 设计，其中 `dispatching-parallel-agents`、`using-git-worktrees`、`subagent-driven-development` 等依赖本环境没有的机制，只借鉴思路不照搬流程；它的重流程（强制 brainstorm→plan→TDD）对小改动太重，**小改动不必走全流程**，避免拖慢节奏。
+
 ## 里程碑参考（供讨论，不是承诺）
 
 - M1：静态骨架 + 手机外框预览（preview.html）
