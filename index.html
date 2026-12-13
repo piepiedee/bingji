@@ -8,7 +8,7 @@
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="./assets/favicon.png" type="image/png">
   <!-- 版本号：每次发布新改动时手动 +1（格式：日期.当天第几版），手机端的「发现新版本」检查靠它 -->
-  <meta name="bingji-version" content="20261214.4">
+  <meta name="bingji-version" content="20261214.5">
   <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -252,7 +252,7 @@
         <span class="sheet-head-spacer"></span>
       </div>
       <div class="acc-pick-list" id="accPickList"></div>
-      <p class="acc-pick-hint">管理账户请去「账户」页；不想挂钩就选「不挂钩」。</p>
+      <p class="acc-pick-hint">不想挂钩就选「不挂钩」。</p>
     </section>
 
     <!-- 彩蛋回顾 半屏表单 -->
@@ -284,16 +284,13 @@
       <p class="shop-hint">记一笔账 +1 小鱼干，攒鱼干给饼饼的猫窝换装扮～</p>
     </section>
 
-    <!-- 底部导航：账户 tab 默认隐藏，在「我的」页开启账户功能后插到第三位 -->
+    <!-- 底部导航：流水 / 图表 / ＋ / 预算 / 我的（账户 tab 已移除，账户数据保留） -->
     <nav class="tabbar" aria-label="主导航">
       <button class="tab active" data-page="page-flow" aria-label="流水">
         <span class="tab-icon" aria-hidden="true">📒</span>
       </button>
       <button class="tab" data-page="page-chart" aria-label="图表">
         <span class="tab-icon" aria-hidden="true">📊</span>
-      </button>
-      <button class="tab" data-page="page-account" id="tabAccount" aria-label="账户" hidden>
-        <span class="tab-icon" aria-hidden="true">💳</span>
       </button>
       <!-- 记一笔：tab 栏中央凸起按钮（绝对定位永远居中；占位格撑出中间空位） -->
       <span class="tab-spacer" aria-hidden="true"></span>

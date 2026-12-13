@@ -541,9 +541,6 @@ function renderMe() {
       '<div class="me-stat"><div class="me-stat-num">📒 ' + data.records.length + '</div><div class="me-stat-label">账目</div></div>' +
     '</div>';
   list.innerHTML =
-    '<div class="list-item" id="itemAccounts">💳 账户功能' +
-      (accountOn() ? '<button class="mini-btn" id="btnAccQuickAdd" type="button">＋ 添加账户</button>' : '') +
-      '<span class="mini-switch' + (accountOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemShop">🛍 小鱼干商店<span class="list-item-note">🐟 ' + fish + '</span></div>' +
     '<div class="list-item" id="itemEgg">🥚 饼饼的碎碎念<span class="list-item-note">' + (getEggs().length ? getEggs().length + ' 条彩蛋' : '去看看') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
@@ -557,20 +554,6 @@ function renderMe() {
 }
 
 function wireMeItems() {
-  var itemAcc = document.getElementById('itemAccounts');
-  if (itemAcc) itemAcc.addEventListener('click', function () {
-    var on = !accountOn();
-    if (on) localStorage.setItem(ACCOUNT_ON_KEY, '1'); else localStorage.removeItem(ACCOUNT_ON_KEY);
-    syncAccountTab();
-    renderMe();
-    showToast(on ? '账户功能已开启，「账户」tab 上线啦 🐾' : '账户功能已关闭，账户数据都还在');
-  });
-  // 行内「＋ 添加账户」小按钮：直接开账户表单，不触发整行的开关切换
-  var quickAdd = document.getElementById('btnAccQuickAdd');
-  if (quickAdd) quickAdd.addEventListener('click', function (e) {
-    e.stopPropagation();
-    openAccSheet(null);
-  });
   // 昵称铅笔：改称呼，存 localStorage
   var nickBtn = document.getElementById('btnNickEdit');
   if (nickBtn) nickBtn.addEventListener('click', function (e) {

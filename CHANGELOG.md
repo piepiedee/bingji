@@ -16,6 +16,7 @@
 - 12-14 第六批：流水页滚动泄漏修复（`.sheet` visibility）、记一笔/分类编辑全屏表单、我的页三件套（昵称✏️/sticky 资料卡/头像选择）、Safari 双击缩放禁用（touch-action）、翻历中缝删除、图标式 tab 栏（去文字+激活圆点）、账户行内添加按钮、5tab 加号居中修正（spacer 120px）
 - 12-14 第七批：版本检查自动刷新（`versionCheck` IIFE，no-store fetch 对比 meta 版本号，防死循环 flag，下拉刷新也触发检查）；我的页精简：移除「音效震动」行（全应用唯一开关，音效默认开）与「每月预算」行（预算设置归预算 tab 的「去设置」）
 - 12-14 第八批：外卖彩蛋按钮（我的页「关于饼饼记」行右侧，一次性 +100 小鱼干；`CHEAT_KEY='bingji_cheat_waimai'` 每台设备限领一次，`stopPropagation` 防误开关于页，领过后按钮变「已领过喵」禁用态）
+- 12-14 第九批：移除底部「账户」tab 及我的页「账户功能」开关行（账户数据与记一笔挂钩账户功能保留；`syncAccountTab` 变为无害空操作，测试钩子仍兼容）
 
 ## css/style.css（~2100 行）
 
@@ -25,6 +26,7 @@
 - 12-13 第五批：去猫耳、＋号绝对定位居中 + `.tab-spacer`、`.tabs6` 定宽居中、`.type-btn` inline-flex 横排、`.cat-dots` 页码圆点、`.dd-main/.dd-note/.dd-date` 逐条明细行
 - 12-14 第六批：`.sheet` visibility 修滚动泄漏、`#sheet` 全屏 flex + `.sheet-scroll`、`.me-card` sticky、`.me-avatar` 角标、`.nick-edit`、`.mini-btn` 账户行内按钮、`.avatar-grid`、`.tab-icon` 27px + `.tab.active::after` 圆点、`:has()` 5tab spacer 120px
 - 12-14 第七批：底部导航毛玻璃——`--tabbar-bg` 半透变量（日/夜各一）+ `backdrop-filter: blur(14px)`（含 `-webkit-` 前缀）
+- 12-14 第九批：删除 `.tabbar:has(#tabAccount)` 占位格加宽规则及孤立注释（4 tab 自然对称）
 - 12-14 第八批（高级感打磨）：动效 token（`--ease-out`/`--ease-spring`/`--dur-fast`/`--dur-med`）、卡片阴影 `--shadow-card`（日/夜变体，rec-card/chart-card/budget-card/me-card 统一）、橙色光晕 `--glow` 统一 5 类主按钮、页面切换 `pageIn` 动画（0.22s 淡入+上滑）、tab 激活圆点 `dotIn` 弹跳、toast 弹簧缓动、全局 `:focus-visible` 焦点环（无障碍）、`.pages` 滚动条隐藏（App 感）、全局 `prefers-reduced-motion` 兜底
 
 ## index.html（~360 行）
@@ -35,6 +37,7 @@
 - 12-14 第六批：tab 栏去文字标签、记一笔表单加 `.sheet-scroll` 包裹、新增 `avatarSheet` 头像选择面板
 - 12-14 第七批：favicon（🐾 SVG + PNG 兜底，`assets/favicon.*`）、`<meta name="bingji-version">` 版本戳（发布时手动 +1）
 - 12-14 第八批：版本号 bump 至 `20261214.4`
+- 12-14 第九批：移除账户 tab 按钮、挂钩账户提示文案更新、版本号 bump 至 `20261214.5`
 
 ## AGENT.md（项目规则）
 

@@ -279,10 +279,6 @@ button, a, input, select, textarea { touch-action: manipulation; }
 /* 中央加号的占位格：撑出空位，tab 不会钻到加号下面 */
 .tab-spacer { flex: 0 0 54px; }
 
-/* 账户开启（5 tab，左3右2）：加号绝对居中会压到第 3 个 tab，
-   占位格加宽到 120px，让加号完整落在空档里不重叠 */
-.tabbar:has(#tabAccount:not([hidden])) .tab-spacer { flex-basis: 120px; }
-
 /* 图标式 tab 栏（参考大图无文字设计）：大图标 + 激活小圆点，4/5 个 tab 都自然对称 */
 .tab {
   flex: 1;
