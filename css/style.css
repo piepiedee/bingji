@@ -88,77 +88,76 @@ body {
 
 .icon-btn:active { transform: scale(0.92); }
 
-/* 翻历卡片：今天完整日期（橘色月份带 + 大日子 + 中缝线 + 装订孔） */
+/* 翻历卡片：翻页牌风格（月面板 + 日面板 + 星期），橘猫主题，加载时轻轻翻下来 */
 .flip-cal {
   position: relative;
-  width: 52px;
-  border-radius: 9px;
-  background: var(--card);
-  border: 1px solid var(--line);
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.10);
-  overflow: hidden;
-  user-select: none;
-}
-
-.flip-cal-band {
+  padding: 3px 3px 2px;
+  border-radius: 10px;
   background: var(--primary);
-  color: #fff;
-  font-size: 9px;
-  font-weight: 600;
-  text-align: center;
-  padding: 3px 0 2px;
-  letter-spacing: 0.5px;
-  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(245, 166, 35, 0.35);
+  user-select: none;
+  animation: flipCalIn 0.55s ease-out;
+  transform-origin: 50% 0;
 }
 
-.flip-cal-body {
+@keyframes flipCalIn {
+  from { transform: perspective(320px) rotateX(-72deg); opacity: 0; }
+  to { transform: perspective(320px) rotateX(0); opacity: 1; }
+}
+
+.flip-panels { display: flex; gap: 3px; }
+
+.flip-panel {
   position: relative;
-  text-align: center;
-  padding: 3px 0 5px;
+  height: 32px;
+  background: var(--card);
+  border-radius: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
 }
 
-/* 翻历中缝：上下两半的拼接感 */
-.flip-cal-body::before {
+/* 面板中缝：翻页牌上下两半的拼接感 */
+.flip-panel::after {
   content: "";
   position: absolute;
   left: 0;
   right: 0;
-  top: 56%;
+  top: 50%;
   height: 1px;
   background: var(--line);
 }
 
-.flip-cal-day {
-  display: block;
-  font-size: 21px;
-  font-weight: 800;
-  line-height: 1.05;
-  font-variant-numeric: tabular-nums;
+.flip-month {
+  min-width: 34px;
+  padding: 0 4px;
+  font-size: 10px;
+  font-weight: 700;
   color: var(--ink);
+  white-space: nowrap;
+  text-align: center;
 }
 
-.flip-cal-year {
-  display: block;
-  font-size: 8px;
-  color: var(--sub);
-  margin-top: 1px;
+.flip-day {
+  min-width: 27px;
+  padding: 0 4px;
+  font-size: 18px;
+  font-weight: 800;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  color: var(--primary);
+  text-align: center;
 }
 
-/* 顶部两个装订孔 */
-.flip-cal::before,
-.flip-cal::after {
-  content: "";
-  position: absolute;
-  top: 3px;
-  width: 4px;
-  height: 4px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.9);
-  z-index: 1;
+.flip-week {
+  margin-top: 2px;
+  text-align: center;
+  font-size: 9px;
+  font-weight: 600;
+  color: #fff;
+  letter-spacing: 1px;
 }
-
-.flip-cal::before { left: 14px; }
-.flip-cal::after { right: 14px; }
 
 /* ---------- 内容区 ---------- */
 .pages {
@@ -597,10 +596,36 @@ body {
   overflow: hidden;
 }
 
+/* 左滑删除：行后面藏着红色删除区 */
+.rec-swipe { position: relative; overflow: hidden; }
+.rec-swipe + .rec-swipe { border-top: 1px solid var(--line); }
+
+.rec-del-zone {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: 76px;
+  background: var(--expense);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.rec-del-zone .del-zone-icon { font-size: 18px; line-height: 1; }
+
 .rec-row {
+  position: relative;
+  z-index: 1;
   width: 100%;
   border: none;
-  background: none;
+  background: var(--card);
   display: flex;
   align-items: center;
   gap: 12px;
@@ -608,9 +633,10 @@ body {
   cursor: pointer;
   font-family: inherit;
   text-align: left;
+  transition: transform 0.25s ease;
+  touch-action: pan-y;
+  will-change: transform;
 }
-
-.rec-row + .rec-row { border-top: 1px solid var(--line); }
 
 .rec-row:active { background: var(--bg); }
 
@@ -976,7 +1002,31 @@ body {
 
 .me-info { flex: 1; min-width: 0; }
 .me-hello { font-size: 16px; font-weight: 700; }
-.me-title { font-size: 13px; color: var(--primary); margin-top: 2px; font-weight: 600; }
+/* 称号流光：一道微光缓缓扫过，低调不抢眼 */
+.me-title {
+  font-size: 13px;
+  margin-top: 2px;
+  font-weight: 700;
+  background: linear-gradient(105deg,
+    var(--primary) 40%,
+    #FFD98A 50%,
+    var(--primary) 60%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: titleShine 4.5s ease-in-out infinite;
+}
+
+@keyframes titleShine {
+  0% { background-position: 130% 0; }
+  60%, 100% { background-position: -90% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .me-title { animation: none; }
+  .flip-cal { animation: none; }
+}
 .me-quip { font-size: 12px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
 
 .me-stats {
@@ -1099,8 +1149,84 @@ body {
 .tab .tab-icon { transition: transform 0.15s ease; }
 .tab.active .tab-icon { transform: scale(1.15); }
 
+/* ---------- 二次确认弹窗 ---------- */
+.confirm-mask {
+  position: absolute;
+  inset: 0;
+  background: rgba(31, 26, 19, 0.45);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  z-index: 30;
+}
+
+.confirm-mask.open { opacity: 1; pointer-events: auto; }
+
+.confirm-dialog {
+  position: absolute;
+  left: 50%;
+  top: 42%;
+  transform: translate(-50%, -50%) scale(0.92);
+  width: min(300px, calc(100% - 48px));
+  background: var(--card);
+  border-radius: 18px;
+  padding: 22px 20px 16px;
+  text-align: center;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s, transform 0.2s;
+  z-index: 31;
+}
+
+.confirm-dialog.open {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translate(-50%, -50%) scale(1);
+}
+
+.confirm-emoji { font-size: 34px; line-height: 1; }
+
+.confirm-title {
+  font-size: 16px;
+  font-weight: 700;
+  margin-top: 10px;
+  color: var(--ink);
+}
+
+.confirm-msg {
+  font-size: 13px;
+  color: var(--sub);
+  margin-top: 6px;
+  line-height: 1.5;
+}
+
+.confirm-btns { display: flex; gap: 10px; margin-top: 18px; }
+
+.confirm-btns button {
+  flex: 1;
+  border: none;
+  border-radius: 10px;
+  padding: 10px 0;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.confirm-cancel {
+  background: var(--card-alt);
+  color: var(--sub);
+  border: 1px solid var(--line);
+}
+
+.confirm-ok { background: var(--expense); color: #fff; }
+.confirm-ok:active { transform: scale(0.97); }
+
 @media (prefers-reduced-motion: reduce) {
   .fish-fly { animation: none; opacity: 1; }
   .budget-fill { transition: none; }
   .tab .tab-icon { transition: none; }
+  .confirm-dialog { transition: opacity 0.2s; transform: translate(-50%, -50%); }
+  .confirm-dialog.open { transform: translate(-50%, -50%); }
 }

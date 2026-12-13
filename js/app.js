@@ -14,27 +14,53 @@ var DEMO_KEY = 'bingji_demo';
 var DEMO_LEDGER_KEY = 'bingji_demo_ledger';
 
 // ---------- 默认分类表 ----------
+// 参考国内主流记账 App（随手记/Timi/鲨鱼记账）的常用大类小类，做了丰富版。
+// 老账本靠 parseLedger 里的 catPack 一次性补齐（只补缺的，不会复活用户删过的分类）。
 function defaultCategories() {
   var list = [
+    // 支出
     { id: 'c_food', name: '餐饮', icon: '🍜', parentId: null, type: 'expense', order: 10 },
     { id: 'c_food_takeout', name: '外卖', icon: '🛵', parentId: 'c_food', type: 'expense', order: 11 },
     { id: 'c_food_group', name: '聚餐', icon: '🍲', parentId: 'c_food', type: 'expense', order: 12 },
     { id: 'c_food_coffee', name: '零食咖啡', icon: '☕', parentId: 'c_food', type: 'expense', order: 13 },
     { id: 'c_transport', name: '交通', icon: '🚌', parentId: null, type: 'expense', order: 20 },
+    { id: 'c_transport_subway', name: '地铁公交', icon: '🚇', parentId: 'c_transport', type: 'expense', order: 21 },
+    { id: 'c_transport_taxi', name: '打车', icon: '🚕', parentId: 'c_transport', type: 'expense', order: 22 },
+    { id: 'c_transport_fuel', name: '加油充电', icon: '⛽', parentId: 'c_transport', type: 'expense', order: 23 },
     { id: 'c_shopping', name: '购物', icon: '🛍️', parentId: null, type: 'expense', order: 30 },
+    { id: 'c_shopping_clothes', name: '服饰', icon: '👕', parentId: 'c_shopping', type: 'expense', order: 31 },
+    { id: 'c_shopping_beauty', name: '美妆', icon: '💄', parentId: 'c_shopping', type: 'expense', order: 32 },
+    { id: 'c_shopping_daily', name: '日用', icon: '🧴', parentId: 'c_shopping', type: 'expense', order: 33 },
+    { id: 'c_shopping_digital', name: '数码', icon: '💻', parentId: 'c_shopping', type: 'expense', order: 34 },
     { id: 'c_housing', name: '居住', icon: '🏠', parentId: null, type: 'expense', order: 40 },
+    { id: 'c_housing_util', name: '水电燃气', icon: '💡', parentId: 'c_housing', type: 'expense', order: 41 },
+    { id: 'c_housing_rent', name: '房租物业', icon: '🏘️', parentId: 'c_housing', type: 'expense', order: 42 },
     { id: 'c_fun', name: '娱乐', icon: '🎮', parentId: null, type: 'expense', order: 50 },
+    { id: 'c_fun_movie', name: '影视', icon: '🎬', parentId: 'c_fun', type: 'expense', order: 51 },
+    { id: 'c_fun_game', name: '游戏', icon: '🕹️', parentId: 'c_fun', type: 'expense', order: 52 },
+    { id: 'c_fun_sport', name: '运动健身', icon: '🏋️', parentId: 'c_fun', type: 'expense', order: 53 },
+    { id: 'c_study', name: '学习', icon: '📚', parentId: null, type: 'expense', order: 55 },
+    { id: 'c_comm', name: '通讯', icon: '📱', parentId: null, type: 'expense', order: 56 },
+    { id: 'c_social', name: '人情', icon: '🧧', parentId: null, type: 'expense', order: 57 },
     { id: 'c_medical', name: '医疗', icon: '💊', parentId: null, type: 'expense', order: 60 },
-    { id: 'c_other_e', name: '其他', icon: '🧸', parentId: null, type: 'expense', order: 70 },
+    { id: 'c_pet', name: '宠物', icon: '🐱', parentId: null, type: 'expense', order: 62 },
+    { id: 'c_travel', name: '旅行', icon: '✈️', parentId: null, type: 'expense', order: 64 },
+    { id: 'c_drink', name: '烟酒', icon: '🍺', parentId: null, type: 'expense', order: 66 },
+    { id: 'c_other_e', name: '其他', icon: '🧸', parentId: null, type: 'expense', order: 90 },
+    // 收入
     { id: 'c_salary', name: '工资', icon: '💰', parentId: null, type: 'income', order: 10 },
     { id: 'c_bonus', name: '奖金', icon: '🎁', parentId: null, type: 'income', order: 20 },
-    { id: 'c_other_i', name: '其他', icon: '🧧', parentId: null, type: 'income', order: 30 }
+    { id: 'c_parttime', name: '兼职', icon: '💼', parentId: null, type: 'income', order: 30 },
+    { id: 'c_invest', name: '投资理财', icon: '📈', parentId: null, type: 'income', order: 40 },
+    { id: 'c_redpack', name: '红包礼金', icon: '🧧', parentId: null, type: 'income', order: 50 },
+    { id: 'c_refund', name: '报销退款', icon: '🧾', parentId: null, type: 'income', order: 60 },
+    { id: 'c_other_i', name: '其他', icon: '🧧', parentId: null, type: 'income', order: 90 }
   ];
   return list;
 }
 
 function emptyLedger() {
-  return { version: 2, categories: defaultCategories(), records: [] };
+  return { version: 2, catPack: 1, categories: defaultCategories(), records: [] };
 }
 
 // v1 → v2 迁移：老账目存的是分类英文名 key，按名字匹配到新分类表
@@ -74,6 +100,16 @@ function parseLedger(raw) {
     if (!Array.isArray(data.categories)) data.categories = defaultCategories();
     if (typeof data.version !== 'number') data.version = 2;
     if (data.version < 2) data = migrateV1toV2(data);
+    // 分类包补齐（一次性）：把新增的默认分类补进老账本；
+    // 只补缺的 id，用户主动删过的分类不会被复活（catPack 标记防止重复执行）
+    if (!data.catPack) {
+      var have = {};
+      data.categories.forEach(function (c) { have[c.id] = true; });
+      defaultCategories().forEach(function (c) {
+        if (!have[c.id]) data.categories.push(c);
+      });
+      data.catPack = 1;
+    }
     return data;
   } catch (e) {
     return emptyLedger();
@@ -103,7 +139,7 @@ function dateStr(d) {
 
 function todayStr() { return dateStr(new Date()); }
 
-var DEMO_VERSION = 2; // 演示数据版本：旧版本缓存自动重建（修过未来日期 bug）
+var DEMO_VERSION = 3; // 演示数据版本：旧版本缓存自动重建（v3：分类丰富版）
 
 function buildDemoLedger() {
   var cats = defaultCategories();
@@ -141,19 +177,31 @@ function buildDemoLedger() {
     ['c_salary', 12000, 41, '示例：上月工资'],
     ['c_housing', 2600, 40, '示例：房租（演示）'],
     ['c_food_group', 210, 38, '示例：生日聚餐'],
-    ['c_shopping', 76, 36, '示例：拖鞋']
+    ['c_shopping', 76, 36, '示例：拖鞋'],
+    ['c_transport_taxi', 23.5, 1, '示例：打车去猫咖'],
+    ['c_shopping_beauty', 89, 3, '示例：新口红'],
+    ['c_fun_movie', 45, 2, '示例：电影《喵星往事》'],
+    ['c_pet', 68, 4, '示例：猫爬架'],
+    ['c_social', 200, 6, '示例：同事婚礼随礼'],
+    ['c_study', 59, 8, '示例：买了本理财书'],
+    ['c_shopping_daily', 36, 10, '示例：洗衣液'],
+    ['c_parttime', 800, 13, '示例：周末猫咖兼职'],
+    ['c_redpack', 88.88, 9, '示例：长辈红包'],
+    ['c_fun_sport', 99, 16, '示例：健身房月卡']
   ];
+  var catTypeMap = {};
+  cats.forEach(function (c) { catTypeMap[c.id] = c.type; });
   samples.forEach(function (s, i) {
     records.push({
       id: 'demo-' + i,
-      type: (s[0] === 'c_salary' || s[0] === 'c_bonus') ? 'income' : 'expense',
+      type: catTypeMap[s[0]] === 'income' ? 'income' : 'expense',
       amount: s[1],
       categoryId: s[0],
       date: d(s[2]),
       note: s[3]
     });
   });
-  return { version: 2, demoVersion: DEMO_VERSION, categories: cats, records: records };
+  return { version: 2, catPack: 1, demoVersion: DEMO_VERSION, categories: cats, records: records };
 }
 
 function loadDemoLedger() {
@@ -330,13 +378,13 @@ function applyTheme() {
 
 function renderFlipCal() {
   var now = new Date();
-  var band = document.getElementById('flipBand');
+  var month = document.getElementById('flipMonth');
   var day = document.getElementById('flipDay');
-  var year = document.getElementById('flipYear');
-  if (!band || !day || !year) return;
-  band.textContent = (now.getMonth() + 1) + '月 · ' + WEEK_NAMES[now.getDay()];
-  day.textContent = now.getDate();
-  year.textContent = now.getFullYear();
+  var week = document.getElementById('flipWeek');
+  if (!month || !day || !week) return;
+  month.textContent = (now.getMonth() + 1) + '月';
+  day.textContent = pad2(now.getDate());
+  week.textContent = WEEK_NAMES[now.getDay()];
 }
 
 (function initClock() {
@@ -351,6 +399,47 @@ function renderFlipCal() {
   });
   // 每分钟检查一次：自动模式跟随时间，跨天时翻历自动更新
   setInterval(function () { applyTheme(); renderFlipCal(); }, 60000);
+})();
+
+// ---------- 二次确认弹窗（删除类操作用，防止手滑） ----------
+// 傲娇猫风格：弹窗里的话会配合场景吐槽，但确认/取消按钮永远清晰。
+var confirmCb = null;
+function showConfirm(opts, onOk) {
+  var mask = document.getElementById('confirmMask');
+  var dialog = document.getElementById('confirmDialog');
+  if (!mask || !dialog) return;
+  document.getElementById('confirmEmoji').textContent = opts.emoji || '🙀';
+  document.getElementById('confirmTitle').textContent = opts.title || '确定吗？';
+  document.getElementById('confirmMsg').textContent = opts.msg || '';
+  document.getElementById('confirmOk').textContent = opts.okText || '确定删除';
+  confirmCb = onOk;
+  mask.classList.add('open');
+  dialog.classList.add('open');
+  dialog.setAttribute('aria-hidden', 'false');
+}
+function hideConfirm() {
+  var mask = document.getElementById('confirmMask');
+  var dialog = document.getElementById('confirmDialog');
+  if (mask) mask.classList.remove('open');
+  if (dialog) {
+    dialog.classList.remove('open');
+    dialog.setAttribute('aria-hidden', 'true');
+  }
+  confirmCb = null;
+}
+(function initConfirm() {
+  var ok = document.getElementById('confirmOk');
+  var cancel = document.getElementById('confirmCancel');
+  var mask = document.getElementById('confirmMask');
+  if (ok) ok.addEventListener('click', function () {
+    var cb = confirmCb;
+    hideConfirm();
+    if (cb) cb();
+  });
+  if (cancel) cancel.addEventListener('click', hideConfirm);
+  if (mask) mask.addEventListener('click', function (e) {
+    if (e.target === mask) hideConfirm();
+  });
 })();
 
 // ---------- 轻提示 ----------
@@ -535,12 +624,17 @@ function importBackup() {
         showToast('这个文件不像饼饼记的备份……');
         return;
       }
-      if (!confirm('导入会覆盖当前账本（备份里有 ' + ledger.records.length + ' 条记录）。确定吗？')) return;
-      saveLedger(parseLedger(JSON.stringify(ledger)));
-      closeSimple('backupSheet', 'backupMask');
-      renderFlow();
-      renderMe();
-      showToast('导入成功 ✓ 欢迎回来喵');
+      showConfirm({
+        emoji: '📦',
+        title: '导入会覆盖当前账本',
+        msg: '备份里有 ' + ledger.records.length + ' 条记录，导入后现在的账本就被替换掉啦',
+        okText: '确定覆盖' }, function () {
+        saveLedger(parseLedger(JSON.stringify(ledger)));
+        closeSimple('backupSheet', 'backupMask');
+        renderFlow();
+        renderMe();
+        showToast('导入成功 ✓ 欢迎回来喵');
+      });
     };
     reader.readAsText(file);
   });
@@ -693,25 +787,130 @@ function renderFlow() {
       var icon = c ? c.icon : '❓';
       var sign = r.type === 'income' ? '+' : '-';
       var cls = r.type === 'income' ? 'income' : 'expense';
-      html += '<button class="rec-row" type="button" data-id="' + r.id + '">' +
+      html += '<div class="rec-swipe" data-id="' + r.id + '">' +
+              '<div class="rec-del-zone"><span class="del-zone-icon">🗑️</span>删除</div>' +
+              '<button class="rec-row" type="button" data-id="' + r.id + '">' +
               '<span class="rec-icon">' + icon + '</span>' +
               '<span class="rec-mid"><span class="rec-cat">' + catLabel(data, r) + '</span>' +
               (r.note ? '<div class="rec-note">' + escapeHtml(r.note) + '</div>' : '') +
               '</span>' +
               '<span class="rec-amount ' + cls + '">' + sign + fmtMoney(r.amount) + '</span>' +
-              '</button>';
+              '</button></div>';
     });
     html += '</div></div>';
   });
   listEl.innerHTML = html;
 
-  // 点击行 → 编辑
-  listEl.querySelectorAll('.rec-row').forEach(function (row) {
-    row.addEventListener('click', function () {
-      openSheetById(row.dataset.id);
+  // 点击行 → 编辑；左滑 → 露出删除按钮（删除需二次确认）
+  listEl.querySelectorAll('.rec-swipe').forEach(function (sw) {
+    bindSwipe(sw);
+  });
+}
+
+// ---------- 左滑删除手势 ----------
+var activeSwipe = null; // 同一时间只允许一行处于展开状态
+var SWIPE_ZONE_W = 76; // 删除区宽度（px）
+
+function resetSwipe(sw) {
+  if (!sw) return;
+  sw._open = false;
+  var r = sw.querySelector('.rec-row');
+  if (r) {
+    r.style.transition = 'transform 0.25s ease';
+    r.style.transform = 'translateX(0)';
+  }
+  if (activeSwipe === sw) activeSwipe = null;
+}
+
+function bindSwipe(sw) {
+  var row = sw.querySelector('.rec-row');
+  var zone = sw.querySelector('.rec-del-zone');
+  if (!row || !zone) return;
+  var startX = 0, startY = 0, cur = 0;
+  var decided = false, dragging = false, suppressClick = false;
+
+  row.addEventListener('pointerdown', function (e) {
+    startX = e.clientX;
+    startY = e.clientY;
+    decided = false;
+    dragging = false;
+    suppressClick = false;
+    row.style.transition = 'none';
+    try { row.setPointerCapture(e.pointerId); } catch (err) {}
+  });
+
+  row.addEventListener('pointermove', function (e) {
+    var dx = e.clientX - startX;
+    var dy = e.clientY - startY;
+    if (!decided) {
+      if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) {
+        decided = true;
+        dragging = true;
+        suppressClick = true;
+        if (activeSwipe && activeSwipe !== sw) resetSwipe(activeSwipe);
+      } else if (Math.abs(dy) > 10) {
+        decided = true; // 竖向滑动：不当成横滑，交给页面滚动
+      }
+    }
+    if (!dragging) return;
+    var base = sw._open ? -SWIPE_ZONE_W : 0;
+    var next = base + dx;
+    if (next > 0) next = next * 0.25; // 右滑过头有阻尼
+    var min = -(SWIPE_ZONE_W + 20);
+    if (next < min) next = min + (next - min) * 0.25;
+    cur = next;
+    row.style.transform = 'translateX(' + cur + 'px)';
+  });
+
+  function endDrag() {
+    row.style.transition = 'transform 0.25s ease';
+    if (!dragging) return;
+    if (cur < -SWIPE_ZONE_W / 2) {
+      sw._open = true;
+      cur = -SWIPE_ZONE_W;
+      activeSwipe = sw;
+    } else {
+      sw._open = false;
+      cur = 0;
+      if (activeSwipe === sw) activeSwipe = null;
+    }
+    row.style.transform = 'translateX(' + cur + 'px)';
+  }
+  row.addEventListener('pointerup', endDrag);
+  row.addEventListener('pointercancel', endDrag);
+
+  row.addEventListener('click', function () {
+    if (suppressClick) { suppressClick = false; return; }
+    if (sw._open) { resetSwipe(sw); return; } // 展开状态下点行 → 先收起
+    openSheetById(row.dataset.id);
+  });
+
+  zone.addEventListener('click', function () {
+    var data = loadAll();
+    var rec = null;
+    data.records.forEach(function (r) { if (r.id === sw.dataset.id) rec = r; });
+    var label = rec ? catLabel(data, rec) : '这笔账目';
+    resetSwipe(sw);
+    showConfirm({
+      emoji: '🙀',
+      title: '确定删除这笔账吗？',
+      msg: label + '，删掉就找不回来啦，饼饼也帮不了你喵' }, function () {
+      var d2 = loadAll();
+      d2.records = d2.records.filter(function (r) { return r.id !== sw.dataset.id; });
+      saveAll(d2);
+      renderFlow();
+      renderMe();
+      showToast('已删除 🐾');
     });
   });
 }
+
+// 切页/滚动时收起已展开的删除区，避免状态残留
+(function initSwipeGlobal() {
+  document.addEventListener('scroll', function () {
+    if (activeSwipe) resetSwipe(activeSwipe);
+  }, true);
+})();
 
 function escapeHtml(s) {
   return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -917,18 +1116,26 @@ function renderSheetCats() {
   var delBtn = document.getElementById('btnRecDelete');
   if (delBtn) delBtn.addEventListener('click', function () {
     if (!sheetState.editingId) return;
-    if (!confirm('确定删除这笔账目吗？删掉就找不回来啦')) return;
     var data = loadAll();
-    data.records = data.records.filter(function (r) { return r.id !== sheetState.editingId; });
-    saveAll(data);
-    closeSheet();
-    renderFlow();
-    showToast('已删除');
+    var rec = null;
+    data.records.forEach(function (r) { if (r.id === sheetState.editingId) rec = r; });
+    var label = rec ? catLabel(data, rec) : '这笔账目';
+    showConfirm({
+      emoji: '🙀',
+      title: '确定删除这笔账吗？',
+      msg: label + '，删掉就找不回来啦，饼饼也帮不了你喵' }, function () {
+      var d2 = loadAll();
+      d2.records = d2.records.filter(function (r) { return r.id !== sheetState.editingId; });
+      saveAll(d2);
+      closeSheet();
+      renderFlow();
+      showToast('已删除 🐾');
+    });
   });
 })();
 
 // ---------- 分类管理页 ----------
-var ICON_CHOICES = ['🍜','🍱','🛵','🍲','☕','🍰','🚌','🚇','🚕','✈️','🛍️','👕','💄','🧸','🏠','💡','📶','🎮','🎬','🎵','📚','💊','🏥','💰','🎁','🧧','🐱','🐾','❤️','⭐','🎯','✂️','🏋️','🧴','📱','💻','🌸','🍺','⛽','🎒'];
+var ICON_CHOICES = ['🍜','🍱','🛵','🍲','☕','🍰','🍢','🚌','🚇','🚕','🚗','✈️','🛍️','👕','💄','🧸','🏠','🏘️','💡','📶','🎮','🕹️','🎬','🎵','📚','🎓','📖','💊','🏥','💰','🎁','🧧','💼','📈','🧾','🐱','🐾','❤️','⭐','🎯','✂️','🏋️','🧴','📱','💻','🌸','🍺','⛽','🎒','🤝'];
 
 function renderCatMgmt() {
   var data = loadAll();
@@ -1005,17 +1212,25 @@ function catAction(id, act) {
     var fallbackId = otherCatId(data, c.type);
     var moved = 0;
     data.records.forEach(function (r) {
-      if (toDelete.indexOf(r.categoryId) >= 0) {
-        r.categoryId = fallbackId;
-        moved++;
-      }
+      if (toDelete.indexOf(r.categoryId) >= 0) moved++;
     });
-    data.categories = data.categories.filter(function (x) {
-      return toDelete.indexOf(x.id) < 0;
+    showConfirm({
+      emoji: '🙀',
+      title: '确定删除「' + c.name + '」吗？',
+      msg: moved > 0
+        ? '它的 ' + moved + ' 笔账目会挪到「其他」，删掉就找不回来啦'
+        : '删掉就找不回来啦，饼饼也帮不了你喵' }, function () {
+      var d2 = loadAll();
+      d2.records.forEach(function (r) {
+        if (toDelete.indexOf(r.categoryId) >= 0) r.categoryId = fallbackId;
+      });
+      d2.categories = d2.categories.filter(function (x) {
+        return toDelete.indexOf(x.id) < 0;
+      });
+      saveAll(d2);
+      renderCatMgmt();
+      showToast(moved > 0 ? '已删除，' + moved + ' 笔账目挪到「其他」了' : '已删除 🐾');
     });
-    saveAll(data);
-    renderCatMgmt();
-    showToast(moved > 0 ? '已删除，' + moved + ' 笔账目挪到「其他」了' : '已删除');
   }
 }
 
@@ -1376,5 +1591,26 @@ renderFlow();
     }
     showPage('page-chart');
     renderChart();
+  } else if (hash === '#confirm') {
+    // 测试钩子：演示数据 + 流水页 + 弹出删除二次确认弹窗
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-flow');
+    renderFlow();
+    showConfirm({
+      emoji: '🙀',
+      title: '确定删除这笔账吗？',
+      msg: '餐饮 · 外卖，删掉就找不回来啦，饼饼也帮不了你喵' }, function () {});
+  } else if (hash === '#swipe') {
+    // 测试钩子：演示数据 + 流水页 + 第一行展开左滑删除区
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-flow');
+    renderFlow();
+    var first = document.querySelector('.rec-swipe');
+    if (first) {
+      first._open = true;
+      var row = first.querySelector('.rec-row');
+      if (row) row.style.transform = 'translateX(-' + SWIPE_ZONE_W + 'px)';
+      activeSwipe = first;
+    }
   }
 })();

@@ -20,11 +20,11 @@
         <button class="icon-btn" id="btnTheme" type="button" aria-label="昼夜模式" title="昼夜模式">🌙</button>
         <button class="demo-btn" id="btnDemo" type="button" aria-label="演示数据开关" title="演示数据开关">🐭</button>
         <div class="flip-cal" id="flipCal" title="今天">
-          <div class="flip-cal-band" id="flipBand">···</div>
-          <div class="flip-cal-body">
-            <span class="flip-cal-day" id="flipDay">··</span>
-            <span class="flip-cal-year" id="flipYear"></span>
+          <div class="flip-panels">
+            <div class="flip-panel"><span class="flip-month" id="flipMonth">··</span></div>
+            <div class="flip-panel"><span class="flip-day" id="flipDay">··</span></div>
           </div>
+          <div class="flip-week" id="flipWeek">···</div>
         </div>
       </div>
     </header>
@@ -227,6 +227,18 @@
         <p class="about-text about-credit">伙伴：狸花猫（敬请期待）· 素材慢慢画，功能慢慢加</p>
       </div>
     </section>
+
+    <!-- 二次确认弹窗 -->
+    <div class="confirm-mask" id="confirmMask"></div>
+    <div class="confirm-dialog" id="confirmDialog" role="alertdialog" aria-modal="true" aria-hidden="true" aria-labelledby="confirmTitle">
+      <div class="confirm-emoji" id="confirmEmoji" aria-hidden="true">🐱</div>
+      <div class="confirm-title" id="confirmTitle">确认一下喵</div>
+      <div class="confirm-msg" id="confirmMsg"></div>
+      <div class="confirm-btns">
+        <button class="confirm-cancel" id="confirmCancel" type="button">再想想</button>
+        <button class="confirm-ok" id="confirmOk" type="button">确定删除</button>
+      </div>
+    </div>
 
     <!-- 轻提示 -->
     <div class="toast" id="toast" role="status"></div>
