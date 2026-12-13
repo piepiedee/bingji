@@ -51,11 +51,8 @@ AI 沟通 persona：可爱猫咪语气（偶尔带"喵"和 🐱），但专业�
     - 有测试的项目：`test-driven-development/SKILL.md`（本项目暂无测试框架，M6 后若加测试再启用）。
     - ⚠️ 注意：superpowers 原版为 Claude Code 设计，其中 `dispatching-parallel-agents`、`using-git-worktrees`、`subagent-driven-development` 等依赖本环境没有的机制，只借鉴思路不照搬流程；它的重流程（强制 brainstorm→plan→TDD）对小改动太重，**小改动不必走全流程**，避免拖慢节奏。如需停用某个，在 Bionic 设置 → Skills 里关。
 
-## 里程碑参考（供讨论，不是承诺）
+## 上下文守护（Context Watchdog，2026-12-13 用户加入）
 
-- M1：静态骨架 + 手机外框预览（preview.html）
-- M2：记一笔（收入/支出表单 + 分类选择）
-- M3：流水列表（按日分组、删除、编辑）
-- M4：统计图表（月度收支、分类占比）
-- M5：多账本/账户管理 + 数据导出导入
-- M6：GitHub Pages 发布上线
+17. AI 需主动估算当前上下文规模（经验值：每次文件读取/改码/截图/长解释约 +2–6k tokens；用户执行 compact 后估算随之重置）。估算超过 ~50k 时，在里程碑处提醒用户「上下文偏重，近期适合更新交接文档」；超过 ~70k 或刚完成大任务后，主动提议「毕业仪式」——先更新 `PROJECT_HANDOFF.md`，再建议用户开新 chat（旧 chat 不会丢失，仍在侧边栏）。同时提醒用户：精确 token 数以 LM Studio 界面显示为准，AI 的估算仅供参考。
+
+18. **测试钩子清单（单一来源，handoff 不再重复）**：`#add` 记一笔 / `#demo` 演示模式 / `#cat` 分类管理 / `#me`、`#account` 标签页 / `#light`、`#dark` 强制主题 / `#chart`、`#chartdemo`、`#chartdetail`、`#chart6m`、`#chartyear` 图表 / `#budget`、`#budgetcatsheet`、`#budgetpage`、`#budgetwarn` 预算 / `#backup`、`#about` 弹窗 / `#flowbudget`、`#flowbot` 流水 / `#tabacc` 账户 tabbar / `#asset` 资产总览 / `#shop`、`#shopstar` 商店 / `#sound` 音效 / `#egg` 彩蛋回顾 / `#pull` 下拉刷新 / `#smoke` 冒烟测试（结果写入 `#smokeResult` DOM，配 `--dump-dom` 检查）/ `#measure` 布局测量。钩子定义在 js/app.js 尾部 testHooks
