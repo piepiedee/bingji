@@ -1635,3 +1635,115 @@ body {
   .confirm-dialog { transition: opacity 0.2s; transform: translate(-50%, -50%); }
   .confirm-dialog.open { transform: translate(-50%, -50%); }
 }
+
+/* ---------- 功能2：账户可选 ---------- */
+
+/* 记账表单金额右端的账户按钮 */
+.acc-pick-btn {
+  align-self: center;
+  flex-shrink: 0;
+  max-width: 45%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: var(--primary-soft);
+  color: var(--primary);
+  border: none;
+  border-radius: 999px;
+  padding: 7px 12px;
+  font-size: 13px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+.acc-pick-btn:active { transform: scale(0.96); }
+
+/* 账户列表行 */
+.acc-row { gap: 10px; }
+.acc-icon { font-size: 20px; flex-shrink: 0; }
+.acc-name {
+  flex: 1;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--ink);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.acc-actions { display: flex; gap: 4px; flex-shrink: 0; }
+.acc-edit, .acc-del {
+  background: none;
+  border: none;
+  font-size: 16px;
+  padding: 6px;
+  border-radius: 8px;
+  cursor: pointer;
+  line-height: 1;
+}
+.acc-edit:active, .acc-del:active { background: var(--bg); }
+
+/* 我的页：账户功能小开关 */
+.mini-switch {
+  position: relative;
+  width: 40px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--line);
+  flex-shrink: 0;
+  margin-left: 8px;
+  transition: background 0.2s;
+}
+.mini-switch::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+  transition: transform 0.2s;
+}
+.mini-switch.on { background: var(--primary); }
+.mini-switch.on::after { transform: translateX(18px); }
+
+/* 挂钩账户选择列表（叠在记一笔表单之上） */
+.acc-pick-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px 4px;
+  max-height: 46vh;
+  overflow-y: auto;
+}
+.acc-pick-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 8px 14px;
+  background: var(--card-alt);
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+  font-family: inherit;
+  text-align: left;
+}
+.acc-pick-row.selected {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+}
+.acc-pick-row:active { transform: scale(0.98); }
+.acc-pick-empty {
+  text-align: center;
+  color: var(--sub);
+  font-size: 13px;
+  padding: 8px 0;
+}
+.acc-pick-hint {
+  text-align: center;
+  color: var(--sub);
+  font-size: 12px;
+  padding: 10px 16px 18px;
+}

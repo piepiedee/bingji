@@ -98,6 +98,7 @@ function parseLedger(raw) {
     if (!data || typeof data !== 'object') return emptyLedger();
     if (!Array.isArray(data.records)) data.records = [];
     if (!Array.isArray(data.categories)) data.categories = defaultCategories();
+    if (!Array.isArray(data.accounts)) data.accounts = [];
     if (typeof data.version !== 'number') data.version = 2;
     if (data.version < 2) data = migrateV1toV2(data);
     // 分类包补齐（一次性）：把新增的默认分类补进老账本；
@@ -540,6 +541,7 @@ function renderMe() {
       '<div class="me-stat"><div class="me-stat-num">📒 ' + data.records.length + '</div><div class="me-stat-label">账目</div></div>' +
     '</div>';
   list.innerHTML =
+    '<div class="list-item" id="itemAccounts">💳 账户功能<span class="list-item-note">' + (accountOn() ? '已开启' : '关闭') + '</span><span class="mini-switch' + (accountOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemBudget">🎯 每月预算<span class="list-item-note">' + (budget > 0 ? '¥' + fmtMoney(budget) : '未设置') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
@@ -548,6 +550,14 @@ function renderMe() {
 }
 
 function wireMeItems() {
+  var itemAcc = document.getElementById('itemAccounts');
+  if (itemAcc) itemAcc.addEventListener('click', function () {
+    var on = !accountOn();
+    if (on) localStorage.setItem(ACCOUNT_ON_KEY, '1'); else localStorage.removeItem(ACCOUNT_ON_KEY);
+    syncAccountTab();
+    renderMe();
+    showToast(on ? '账户功能已开启，「账户」tab 上线啦 🐾' : '账户功能已关闭，账户数据都还在');
+  });
   var itemBudget = document.getElementById('itemBudget');
   if (itemBudget) itemBudget.addEventListener('click', openBudgetSheet);
   var itemCat = document.getElementById('itemCatMgmt');
@@ -729,13 +739,169 @@ function renderBudget() {
   });
 }
 
-// ---------- 账户（可选功能，默认关闭；完整实现在账户功能轮） ----------
+// ---------- 账户（可选功能，默认关闭；在「我的」页开启） ----------
 var ACCOUNT_ON_KEY = 'bingji_account_on';
+var ACC_ICONS = ['💳','🏦','💰','📱','💵','🧧','🪙','💸','🎁','⭐','🐱','✨'];
 function accountOn() { return localStorage.getItem(ACCOUNT_ON_KEY) === '1'; }
+function syncAccountTab() {
+  var tab = document.getElementById('tabAccount');
+  if (tab) tab.hidden = !accountOn();
+}
+function accountsOf(data) { return Array.isArray(data.accounts) ? data.accounts : []; }
+function accById(data, id) {
+  var list = accountsOf(data);
+  for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
+  return null;
+}
+
 function renderAccount() {
   var body = document.getElementById('accountBody');
   if (!body) return;
-  body.innerHTML = '';
+  var data = loadAll();
+  var accs = accountsOf(data);
+  if (!accs.length) {
+    body.innerHTML =
+      '<div class="empty-state">' +
+        '<div class="empty-icon" aria-hidden="true">💳</div>' +
+        '<p class="empty-title">还没有账户</p>' +
+        '<p class="empty-hint">银行卡、微信、支付宝……点下面添加，记账时就能给每笔账挂上账户喵 🐾</p>' +
+      '</div>';
+    return;
+  }
+  var counts = {};
+  data.records.forEach(function (r) { if (r.accountId) counts[r.accountId] = (counts[r.accountId] || 0) + 1; });
+  body.innerHTML = '<div class="list-card">' + accs.map(function (a) {
+    return '<div class="list-item acc-row" data-id="' + a.id + '">' +
+      '<span class="acc-icon" aria-hidden="true">' + a.icon + '</span>' +
+      '<span class="acc-name">' + escapeHtml(a.name) + '</span>' +
+      '<span class="list-item-note">' + (counts[a.id] || 0) + ' 笔</span>' +
+      '<span class="acc-actions">' +
+        '<button class="acc-edit" type="button" data-id="' + a.id + '" aria-label="编辑">✏️</button>' +
+        '<button class="acc-del" type="button" data-id="' + a.id + '" aria-label="删除">🗑</button>' +
+      '</span>' +
+    '</div>';
+  }).join('') + '</div>';
+  body.querySelectorAll('.acc-edit').forEach(function (b) {
+    b.addEventListener('click', function (e) { e.stopPropagation(); openAccSheet(b.getAttribute('data-id')); });
+  });
+  body.querySelectorAll('.acc-del').forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var id = b.getAttribute('data-id');
+      var a = accById(data, id);
+      var n = counts[id] || 0;
+      showConfirm({
+        emoji: '🙀',
+        title: '确定删除这个账户吗？',
+        msg: '「' + (a ? a.name : '账户') + '」' + (n ? '还挂着 ' + n + ' 笔账，删掉后它们就不挂钩了' : '还没挂任何账目'),
+        okText: '确定删除'
+      }, function () {
+        var d2 = loadAll();
+        d2.accounts = accountsOf(d2).filter(function (x) { return x.id !== id; });
+        d2.records.forEach(function (r) { if (r.accountId === id) delete r.accountId; });
+        saveAll(d2);
+        renderAccount();
+        showToast('已删除 🐾');
+      });
+    });
+  });
+}
+
+// 账户编辑 半屏表单
+var accSheetState = { editingId: null, icon: '💳' };
+function openAccSheet(id) {
+  accSheetState.editingId = id || null;
+  var data = loadAll();
+  var a = id ? accById(data, id) : null;
+  accSheetState.icon = a ? a.icon : '💳';
+  var title = document.getElementById('accSheetTitle');
+  if (title) title.textContent = a ? '编辑账户' : '添加账户';
+  var input = document.getElementById('inputAccName');
+  if (input) input.value = a ? a.name : '';
+  renderAccIcons();
+  openSimple('accSheet', 'accMask');
+}
+function renderAccIcons() {
+  var grid = document.getElementById('accIconGrid');
+  if (!grid) return;
+  grid.innerHTML = ACC_ICONS.map(function (ic) {
+    return '<button type="button" class="icon-pick' + (accSheetState.icon === ic ? ' selected' : '') + '" data-icon="' + ic + '">' + ic + '</button>';
+  }).join('');
+  grid.querySelectorAll('.icon-pick').forEach(function (b) {
+    b.addEventListener('click', function () {
+      accSheetState.icon = b.getAttribute('data-icon');
+      renderAccIcons();
+    });
+  });
+}
+(function initAccSheet() {
+  var add = document.getElementById('btnAccAdd');
+  var mask = document.getElementById('accMask');
+  var cancel = document.getElementById('btnAccCancel');
+  var save = document.getElementById('btnAccSave');
+  var input = document.getElementById('inputAccName');
+  if (add) add.addEventListener('click', function () { openAccSheet(null); });
+  if (mask) mask.addEventListener('click', function () { closeSimple('accSheet', 'accMask'); });
+  if (cancel) cancel.addEventListener('click', function () { closeSimple('accSheet', 'accMask'); });
+  if (save) save.addEventListener('click', function () {
+    var name = (input ? input.value : '').trim();
+    if (!name) { showToast('给账户起个名字吧'); return; }
+    var data = loadAll();
+    if (!Array.isArray(data.accounts)) data.accounts = [];
+    if (accSheetState.editingId) {
+      data.accounts.forEach(function (a) {
+        if (a.id === accSheetState.editingId) { a.name = name; a.icon = accSheetState.icon; }
+      });
+      showToast('账户已更新 ✓');
+    } else {
+      data.accounts.push({ id: 'acc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: name, icon: accSheetState.icon });
+      showToast('账户添加成功 🐾');
+    }
+    saveAll(data);
+    closeSimple('accSheet', 'accMask');
+    renderAccount();
+  });
+})();
+
+// 记账挂钩账户：选择半屏表单（叠在记一笔表单之上）
+function openAccPickSheet() {
+  var list = document.getElementById('accPickList');
+  if (!list) return;
+  var data = loadAll();
+  var accs = accountsOf(data);
+  var rows = '<button class="acc-pick-row' + (sheetState.selectedAccountId ? '' : ' selected') + '" data-id="" type="button">' +
+    '<span class="acc-icon" aria-hidden="true">💨</span><span class="acc-name">不挂钩</span></button>';
+  rows += accs.map(function (a) {
+    return '<button class="acc-pick-row' + (sheetState.selectedAccountId === a.id ? ' selected' : '') + '" data-id="' + a.id + '" type="button">' +
+      '<span class="acc-icon" aria-hidden="true">' + a.icon + '</span><span class="acc-name">' + escapeHtml(a.name) + '</span></button>';
+  }).join('');
+  if (!accs.length) rows += '<p class="acc-pick-empty">还没有账户，去「账户」页加一个吧～</p>';
+  list.innerHTML = rows;
+  list.querySelectorAll('.acc-pick-row').forEach(function (b) {
+    b.addEventListener('click', function () {
+      sheetState.selectedAccountId = b.getAttribute('data-id') || null;
+      closeSimple('accPickSheet', 'accPickMask');
+      syncSheetAccBtn();
+    });
+  });
+  openSimple('accPickSheet', 'accPickMask');
+}
+(function initAccPickSheet() {
+  var mask = document.getElementById('accPickMask');
+  var cancel = document.getElementById('btnAccPickCancel');
+  if (mask) mask.addEventListener('click', function () { closeSimple('accPickSheet', 'accPickMask'); });
+  if (cancel) cancel.addEventListener('click', function () { closeSimple('accPickSheet', 'accPickMask'); });
+})();
+
+// 记一笔表单金额右端的账户按钮：仅在账户功能开启时显示
+function syncSheetAccBtn() {
+  var btn = document.getElementById('btnSheetAcc');
+  if (!btn) return;
+  if (!accountOn()) { btn.hidden = true; return; }
+  btn.hidden = false;
+  var data = loadAll();
+  var a = sheetState.selectedAccountId ? accById(data, sheetState.selectedAccountId) : null;
+  btn.innerHTML = a ? (a.icon + ' ' + escapeHtml(a.name)) : '💳 不挂钩';
 }
 
 // ---------- 数据备份与恢复 ----------
@@ -1142,12 +1308,14 @@ var sheetState = {
   editingId: null,
   currentType: 'expense',
   selectedTopId: null,
-  selectedSubId: null
+  selectedSubId: null,
+  selectedAccountId: null
 };
 
 function openSheet(record) {
   var mask = document.getElementById('sheetMask');
   var sheet = document.getElementById('sheet');
+  sheetState.selectedAccountId = record ? (record.accountId || null) : null;
   if (record) {
     sheetState.editingId = record.id;
     sheetState.currentType = record.type;
@@ -1194,6 +1362,7 @@ function openSheet(record) {
   renderSheetCats();
   var delBtn = document.getElementById('btnRecDelete');
   if (delBtn) delBtn.hidden = !record;
+  syncSheetAccBtn();
   mask.classList.add('open');
   sheet.classList.add('open');
   sheet.setAttribute('aria-hidden', 'false');
@@ -1272,6 +1441,8 @@ function renderSheetCats() {
   var inputNote = document.getElementById('inputNote');
 
   if (fab) fab.addEventListener('click', function () { openSheet(null); });
+  var accBtn = document.getElementById('btnSheetAcc');
+  if (accBtn) accBtn.addEventListener('click', openAccPickSheet);
   if (btnCancel) btnCancel.addEventListener('click', closeSheet);
   if (mask) mask.addEventListener('click', closeSheet);
 
@@ -1306,18 +1477,21 @@ function renderSheetCats() {
           r.categoryId = categoryId;
           r.date = inputDate.value || todayStr();
           r.note = inputNote.value.trim();
+          if (sheetState.selectedAccountId) r.accountId = sheetState.selectedAccountId; else delete r.accountId;
         }
       });
       showToast('已更新 ✓');
     } else {
-      data.records.push({
+      var rec = {
         id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
         type: sheetState.currentType,
         amount: Math.round(amount * 100) / 100,
         categoryId: categoryId,
         date: inputDate.value || todayStr(),
         note: inputNote.value.trim()
-      });
+      };
+      if (sheetState.selectedAccountId) rec.accountId = sheetState.selectedAccountId;
+      data.records.push(rec);
       // 即时反馈：+1 小鱼干 + 连续打卡 + 傲娇夸夸
       var reward = grantReward();
       showToast(SAVE_QUIPS[Math.floor(Math.random() * SAVE_QUIPS.length)]);
@@ -1904,6 +2078,7 @@ function renderDonutDetail(data, rg) {
 })();
 
 // ---------- 首次渲染 + 测试钩子 ----------
+syncAccountTab();
 renderFlow();
 
 (function testHooks() {
@@ -1937,8 +2112,8 @@ renderFlow();
   } else if (hash === '#cat') {
     showPage('page-cat');
     renderCatMgmt();
-  } else if (hash === '#me' || hash === '#account') {
-    showPage(hash === '#me' ? 'page-me' : 'page-account');
+  } else if (hash === '#me') {
+    showPage('page-me');
   } else if (hash === '#light' || hash === '#dark') {
     localStorage.setItem(THEME_KEY, hash.slice(1));
     applyTheme();
@@ -2033,6 +2208,37 @@ renderFlow();
     renderChart();
     var ts = document.getElementById('trendScroll');
     if (ts && ts.scrollIntoView) ts.scrollIntoView({ block: 'center' });
+  } else if (hash === '#account' || hash === '#accsheet' || hash === '#accpick') {
+    // 测试钩子：开启账户功能 + 演示数据 + 预置三个账户
+    if (!accountOn()) localStorage.setItem(ACCOUNT_ON_KEY, '1');
+    syncAccountTab();
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    var dA = loadAll();
+    if (!Array.isArray(dA.accounts) || !dA.accounts.length) {
+      dA.accounts = [
+        { id: 'acc-1', name: '工资卡', icon: '🏦' },
+        { id: 'acc-2', name: '微信', icon: '📱' },
+        { id: 'acc-3', name: '支付宝', icon: '💰' }
+      ];
+      dA.records.forEach(function (r, i) {
+        if (i % 3 === 0) r.accountId = 'acc-1';
+        else if (i % 3 === 1) r.accountId = 'acc-2';
+      });
+      saveAll(dA);
+    }
+    if (hash === '#account') {
+      showPage('page-account');
+      renderAccount();
+    } else if (hash === '#accsheet') {
+      showPage('page-account');
+      renderAccount();
+      openAccSheet(null);
+    } else {
+      showPage('page-flow');
+      renderFlow();
+      openSheet(null);
+      openAccPickSheet();
+    }
   } else if (hash === '#confirm') {
     // 测试钩子：演示数据 + 流水页 + 弹出删除二次确认弹窗
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }

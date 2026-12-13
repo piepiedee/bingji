@@ -50,13 +50,10 @@
         </div>
       </section>
 
-      <!-- 账户 -->
+      <!-- 账户（可选功能：在「我的」页开启，默认关闭） -->
       <section class="page" id="page-account">
-        <div class="empty-state">
-          <div class="empty-icon" aria-hidden="true">💳</div>
-          <p class="empty-title">还没有账户</p>
-          <p class="empty-hint">银行卡、微信、支付宝……都可以加进来（M5 上线）</p>
-        </div>
+        <div id="accountBody"></div>
+        <button class="cat-add-btn" id="btnAccAdd" type="button">＋ 添加账户</button>
       </section>
 
       <!-- 图表 -->
@@ -150,6 +147,7 @@
       <div class="sheet-amount">
         <span class="amount-sign">¥</span>
         <input type="number" inputmode="decimal" id="inputAmount" placeholder="0.00" min="0.01" step="0.01" aria-label="金额">
+        <button class="acc-pick-btn" id="btnSheetAcc" type="button" hidden>💳 不挂钩</button>
       </div>
       <div class="sheet-label-row">
         <div class="sheet-label">选择分类</div>
@@ -189,6 +187,34 @@
       </div>
       <div class="sheet-label">选个图标</div>
       <div class="icon-grid" id="iconGrid"></div>
+    </section>
+
+    <!-- 账户编辑 半屏表单 -->
+    <div class="sheet-mask" id="accMask"></div>
+    <section class="sheet" id="accSheet" aria-label="编辑账户" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnAccCancel" type="button">取消</button>
+        <div class="sheet-title-mini" id="accSheetTitle">添加账户</div>
+        <button class="sheet-save" id="btnAccSave" type="button">保存</button>
+      </div>
+      <div class="sheet-row">
+        <label for="inputAccName">名称</label>
+        <input type="text" id="inputAccName" placeholder="比如：工资卡" maxlength="10">
+      </div>
+      <div class="sheet-label">选个图标</div>
+      <div class="icon-grid" id="accIconGrid"></div>
+    </section>
+
+    <!-- 记账挂钩账户 选择半屏表单（叠在记一笔表单之上） -->
+    <div class="sheet-mask" id="accPickMask"></div>
+    <section class="sheet" id="accPickSheet" aria-label="选择账户" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnAccPickCancel" type="button">取消</button>
+        <div class="sheet-title-mini">挂钩账户</div>
+        <span class="sheet-head-spacer"></span>
+      </div>
+      <div class="acc-pick-list" id="accPickList"></div>
+      <p class="acc-pick-hint">管理账户请去「账户」页；不想挂钩就选「不挂钩」。</p>
     </section>
 
     <!-- 底部导航：账户 tab 默认隐藏，在「我的」页开启账户功能后插到第三位 -->
