@@ -37,8 +37,10 @@
     - test-driven-development: if a test framework is added.
     - Skip Claude Code-only skills (dispatching-parallel-agents, using-git-worktrees, subagent-driven-development) — mechanisms unavailable here.
 
-## Context Watchdog
+## Context Watchdog & Housekeeper
 16. Estimate context size proactively (each file read/edit/screenshot/long explanation ≈ +2–6k tokens; resets after user compacts). At ~50k: remind the user to update the handoff soon. At ~70k or after a big task: propose the "graduation ceremony" — update `PROJECT_HANDOFF.md`, then suggest a new chat.
+17. **Housekeeping duty**: frequently-loaded files (`AGENT.md`, `PROJECT_HANDOFF.md`) must stay efficient and current — not a full workbook. At milestones or when context grows: strip completed items and history from them, dedupe, keep only current state + durable decisions; move history into `CHANGELOG.md` (one-line summary per file section). No commit hashes or implementation details in the handoff.
+18. **User command `handoff`**: when the user sends "handoff", do a full handoff refresh immediately — update `PROJECT_HANDOFF.md` (status, decisions, pending), trim stale/done content, sync `CHANGELOG.md`, commit.
 
 ## Test Hooks (single source; handoff does not repeat)
-17. Defined in `testHooks` at the end of js/app.js: `#add` add entry / `#demo` demo mode / `#cat` category manager / `#me`, `#account` tabs / `#light`, `#dark` force theme / `#chart`, `#chartdemo`, `#chartdetail`, `#chart6m`, `#chartyear` charts / `#budget`, `#budgetcatsheet`, `#budgetpage`, `#budgetwarn` budget / `#backup`, `#about` dialogs / `#flowbudget`, `#flowbot` flow page / `#tabacc` account tabbar / `#asset` asset overview / `#shop`, `#shopstar` shop / `#sound` sound / `#egg` easter-egg review / `#pull` pull-to-refresh / `#smoke` smoke test (writes result to `#smokeResult` DOM, check via `--dump-dom`) / `#measure` layout measurement.
+19. Defined in `testHooks` at the end of js/app.js: `#add` add entry / `#demo` demo mode / `#cat` category manager / `#me`, `#account` tabs / `#light`, `#dark` force theme / `#chart`, `#chartdemo`, `#chartdetail`, `#chart6m`, `#chartyear` charts / `#budget`, `#budgetcatsheet`, `#budgetpage`, `#budgetwarn` budget / `#backup`, `#about` dialogs / `#flowbudget`, `#flowbot` flow page / `#tabacc` account tabbar / `#asset` asset overview / `#shop`, `#shopstar` shop / `#sound` sound / `#egg` easter-egg review / `#pull` pull-to-refresh / `#smoke` smoke test (writes result to `#smokeResult` DOM, check via `--dump-dom`) / `#measure` layout measurement.
