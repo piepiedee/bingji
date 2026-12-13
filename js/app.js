@@ -524,11 +524,13 @@ function renderMe() {
   var greet = hour < 5 ? '夜猫子注意' : hour < 11 ? '早上好' : hour < 14 ? '中午好' : hour < 18 ? '下午好' : '晚上好';
   var quip = ME_QUIPS[new Date().getDate() % ME_QUIPS.length];
   var budget = getBudget();
+  var nick = localStorage.getItem(NICK_KEY) || '记账人';
   card.innerHTML =
     '<div class="me-top">' +
-      '<div class="me-avatar" aria-hidden="true">' + skinIcon() + '</div>' +
+      '<div class="me-avatar" id="btnAvatarPick" title="点我换头像">' + avatarIcon() + '</div>' +
       '<div class="me-info">' +
-        '<div class="me-hello">' + greet + '，记账人！</div>' +
+        '<div class="me-hello">' + greet + '，' + escapeHtml(nick) + '！' +
+          '<button class="nick-edit" id="btnNickEdit" type="button" aria-label="修改昵称">✏️</button></div>' +
         '<div class="me-title' + (shopState().equipped.effect === 'fx_aurora' ? ' aurora' : '') + '">「' + catTitle(fish) + '」</div>' +
         '<div class="me-quip">' + quip + '</div>' +
       '</div>' +
@@ -539,7 +541,9 @@ function renderMe() {
       '<div class="me-stat"><div class="me-stat-num">📒 ' + data.records.length + '</div><div class="me-stat-label">账目</div></div>' +
     '</div>';
   list.innerHTML =
-    '<div class="list-item" id="itemAccounts">💳 账户功能<span class="list-item-note">' + (accountOn() ? '已开启' : '关闭') + '</span><span class="mini-switch' + (accountOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
+    '<div class="list-item" id="itemAccounts">💳 账户功能' +
+      (accountOn() ? '<button class="mini-btn" id="btnAccQuickAdd" type="button">＋ 添加账户</button>' : '') +
+      '<span class="mini-switch' + (accountOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemShop">🛍 小鱼干商店<span class="list-item-note">🐟 ' + fish + '</span></div>' +
     '<div class="list-item" id="itemSound">🔔 音效震动<span class="list-item-note">' + (soundOn() ? '开启' : '关闭') + '</span><span class="mini-switch' + (soundOn() ? ' on' : '') + '" aria-hidden="true"></span></div>' +
     '<div class="list-item" id="itemEgg">🥚 饼饼的碎碎念<span class="list-item-note">' + (getEggs().length ? getEggs().length + ' 条彩蛋' : '去看看') + '</span></div>' +
@@ -558,6 +562,30 @@ function wireMeItems() {
     syncAccountTab();
     renderMe();
     showToast(on ? '账户功能已开启，「账户」tab 上线啦 🐾' : '账户功能已关闭，账户数据都还在');
+  });
+  // 行内「＋ 添加账户」小按钮：直接开账户表单，不触发整行的开关切换
+  var quickAdd = document.getElementById('btnAccQuickAdd');
+  if (quickAdd) quickAdd.addEventListener('click', function (e) {
+    e.stopPropagation();
+    openAccSheet(null);
+  });
+  // 昵称铅笔：改称呼，存 localStorage
+  var nickBtn = document.getElementById('btnNickEdit');
+  if (nickBtn) nickBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    var cur = localStorage.getItem(NICK_KEY) || '记账人';
+    var n = prompt('给饼饼的记账人起个称呼吧（最多 12 字）：', cur);
+    if (n !== null && n.trim()) {
+      localStorage.setItem(NICK_KEY, n.trim().slice(0, 12));
+      renderMe();
+      showToast('好喵，以后就这么叫你～');
+    }
+  });
+  // 头像：点开选择面板
+  var avatarBtn = document.getElementById('btnAvatarPick');
+  if (avatarBtn) avatarBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    openAvatarSheet();
   });
   var itemShop = document.getElementById('itemShop');
   if (itemShop) itemShop.addEventListener('click', openShopSheet);
@@ -583,6 +611,37 @@ function wireMeItems() {
   var itemAbout = document.getElementById('itemAbout');
   if (itemAbout) itemAbout.addEventListener('click', openAboutSheet);
 }
+
+// ---------- 头像选择（我的页点头像换猫） ----------
+var AVATARS = ['😺','😸','😹','🐱','😻','🐈','🐈‍⬛','🐯','🦁','🐾'];
+function avatarIcon() {
+  var a = localStorage.getItem(AVATAR_KEY);
+  return a || skinIcon();
+}
+function openAvatarSheet() {
+  var grid = document.getElementById('avatarGrid');
+  if (!grid) return;
+  var cur = avatarIcon();
+  grid.innerHTML = AVATARS.map(function (a) {
+    return '<button type="button" class="avatar-opt' + (a === cur ? ' selected' : '') + '" data-avatar="' + a + '">' + a + '</button>';
+  }).join('');
+  openSimple('avatarSheet', 'avatarMask');
+}
+(function initAvatarSheet() {
+  var mask = document.getElementById('avatarMask');
+  var cancel = document.getElementById('btnAvatarCancel');
+  var grid = document.getElementById('avatarGrid');
+  if (mask) mask.addEventListener('click', function () { closeSimple('avatarSheet', 'avatarMask'); });
+  if (cancel) cancel.addEventListener('click', function () { closeSimple('avatarSheet', 'avatarMask'); });
+  if (grid) grid.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.avatar-opt') : null;
+    if (!b) return;
+    localStorage.setItem(AVATAR_KEY, b.getAttribute('data-avatar'));
+    closeSimple('avatarSheet', 'avatarMask');
+    renderMe();
+    feedbackClick();
+  });
+});
 
 // ---------- 小弹窗通用开关 ----------
 function openSimple(sheetId, maskId) {
@@ -767,14 +826,14 @@ function renderBudget() {
 
 // ---------- 账户（可选功能，默认关闭；在「我的」页开启） ----------
 var ACCOUNT_ON_KEY = 'bingji_account_on';
+var NICK_KEY = 'bingji_nick';
+var AVATAR_KEY = 'bingji_avatar';
 var ACC_ICONS = ['💳','🏦','💰','📱','💵','🧧','🪙','💸','🎁','⭐','🐱','✨'];
 function accountOn() { return localStorage.getItem(ACCOUNT_ON_KEY) === '1'; }
 function syncAccountTab() {
   var tab = document.getElementById('tabAccount');
   if (tab) tab.hidden = !accountOn();
-  // 账户开启后 tab 变奇数个，加号无法等宽平分 → 切到 tabs6 定宽居中布局
-  var bar = document.querySelector('.tabbar');
-  if (bar) bar.classList.toggle('tabs6', accountOn());
+  // 图标式 tab 栏（无文字）4/5 个都自然对称，不再需要 tabs6 定宽 hack
 }
 function accountsOf(data) { return Array.isArray(data.accounts) ? data.accounts : []; }
 function accById(data, id) {
@@ -2637,12 +2696,19 @@ renderFlow();
     showPage('page-budget');
     renderBudget();
   } else if (hash === '#tabacc') {
-    // 测试钩子：开启账户功能 + 演示数据 + 流水页，验证 6 槽 tabbar（+ 号排第 4）
+    // 测试钩子：开启账户功能 + 演示数据 + 流水页，验证图标式 tabbar
     if (!accountOn()) localStorage.setItem(ACCOUNT_ON_KEY, '1');
     syncAccountTab();
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
     showPage('page-flow');
     renderFlow();
+  } else if (hash === '#meacc') {
+    // 测试钩子：开启账户功能 + 演示数据 + 我的页，验证行内「添加账户」小按钮
+    if (!accountOn()) localStorage.setItem(ACCOUNT_ON_KEY, '1');
+    syncAccountTab();
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-me');
+    renderMe();
   } else if (hash === '#backup') {
     openBackupSheet();
   } else if (hash === '#about') {

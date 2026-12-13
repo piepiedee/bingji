@@ -49,7 +49,11 @@ body {
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s ease, color 0.25s ease;
+  /* 禁用双击缩放（iOS Safari 忽略 user-scalable=no，touch-action:manipulation 才有效）；
+     .rec-row 自己的 pan-y 不受影响，左滑手势照常 */
+  touch-action: manipulation;
 }
+button, a, input, select, textarea { touch-action: manipulation; }
 
 .app {
   max-width: 430px;
@@ -60,6 +64,8 @@ body {
   flex-direction: column;
   position: relative;
   background: var(--bg);
+  /* 裁切一切越界内容：关闭状态的半屏表单（translateY 105%）绝不可被滚出来 */
+  overflow: hidden;
 }
 
 /* ---------- 顶部 ---------- */
@@ -119,17 +125,6 @@ body {
   align-items: center;
   justify-content: center;
   overflow: hidden;
-}
-
-/* 面板中缝：翻页牌上下两半的拼接感 */
-.flip-panel::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 1px;
-  background: var(--line);
 }
 
 .flip-month {
@@ -262,10 +257,11 @@ body {
 /* 中央加号的占位格：撑出空位，tab 不会钻到加号下面 */
 .tab-spacer { flex: 0 0 54px; }
 
-/* 账户开启后 5 个 tab：奇数个无法等宽平分居中，改为定宽 + 整行居中，加号依旧正中 */
-.tabbar.tabs6 { justify-content: center; gap: 6px; }
-.tabbar.tabs6 .tab { flex: 0 0 56px; }
+/* 账户开启（5 tab，左3右2）：加号绝对居中会压到第 3 个 tab，
+   占位格加宽到 120px，让加号完整落在空档里不重叠 */
+.tabbar:has(#tabAccount:not([hidden])) .tab-spacer { flex-basis: 120px; }
 
+/* 图标式 tab 栏（参考大图无文字设计）：大图标 + 激活小圆点，4/5 个 tab 都自然对称 */
 .tab {
   flex: 1;
   border: none;
@@ -273,18 +269,25 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 3px;
-  padding: 6px 0;
+  gap: 2px;
+  padding: 8px 0;
   color: var(--sub);
   cursor: pointer;
   font-family: inherit;
 }
 
-.tab .tab-icon { font-size: 20px; line-height: 1; }
+.tab .tab-icon { font-size: 27px; line-height: 1.15; }
 
-.tab .tab-label { font-size: 12px; }
+.tab.active { color: var(--primary); }
 
-.tab.active { color: var(--primary); font-weight: 600; }
+/* 激活态小圆点：无文字后靠它强化当前位置识别 */
+.tab.active::after {
+  content: "";
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--primary);
+}
 
 .tab:focus-visible {
   outline: 2px solid var(--primary);
@@ -344,9 +347,34 @@ body {
   transition: transform 0.28s ease;
   max-height: 86%;
   overflow-y: auto;
+  /* 关闭时彻底不可见不可点：防止 iOS 上滚动能看到滑出的表单 */
+  visibility: hidden;
 }
 
-.sheet.open { transform: translateY(0); }
+.sheet.open { transform: translateY(0); visibility: visible; }
+
+/* 记一笔：全屏表单（iPhone 上计算器永不被 Safari 工具栏裁切）；
+   中部内容可滚，键盘+删除按钮固定底部始终可见 */
+#sheet {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  padding: calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
+  overflow: hidden;
+}
+#sheet .sheet-scroll { flex: 1; overflow-y: auto; min-height: 0; }
+#sheet .keypad { flex: none; }
+#sheet .rec-delete { flex: none; }
+
+/* 分类编辑：同样全屏 + 内部滚动 */
+#catSheet {
+  height: 100%;
+  max-height: 100%;
+  border-radius: 0;
+  padding-top: calc(14px + env(safe-area-inset-top));
+}
 
 .sheet-head {
   display: flex;
@@ -1518,6 +1546,10 @@ body {
   border-radius: var(--radius);
   padding: 18px 16px;
   margin-bottom: 12px;
+  /* 资料卡钉在页顶，列表滚动时不消失 */
+  position: sticky;
+  top: 0;
+  z-index: 5;
 }
 
 .me-top { display: flex; gap: 14px; align-items: flex-start; }
@@ -1528,7 +1560,67 @@ body {
   background: var(--primary-soft);
   display: flex; align-items: center; justify-content: center;
   font-size: 30px;
+  /* 点头像换猫 */
+  position: relative;
+  cursor: pointer;
 }
+.me-avatar::after {
+  content: "✏️";
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  font-size: 11px;
+  background: var(--card);
+  border-radius: 50%;
+  padding: 2px;
+  line-height: 1;
+}
+
+/* 昵称编辑铅笔 */
+.nick-edit {
+  border: none;
+  background: none;
+  font-size: 13px;
+  cursor: pointer;
+  padding: 2px 4px;
+  color: var(--sub);
+  vertical-align: middle;
+}
+
+/* 「我的」列表行内小按钮（如：添加账户） */
+.mini-btn {
+  border: none;
+  border-radius: 999px;
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 6px 12px;
+  cursor: pointer;
+  font-family: inherit;
+  margin-left: auto;
+  margin-right: 10px;
+  flex: none;
+}
+.mini-btn:active { transform: scale(0.95); }
+
+/* 头像选择网格 */
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 10px;
+  padding: 8px 0 4px;
+}
+.avatar-opt {
+  font-size: 30px;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  background: var(--card-alt);
+  padding: 8px 0;
+  cursor: pointer;
+  line-height: 1.2;
+}
+.avatar-opt.selected { border-color: var(--primary); background: var(--primary-soft); }
 
 .me-info { flex: 1; min-width: 0; }
 .me-hello { font-size: 16px; font-weight: 700; }

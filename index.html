@@ -132,6 +132,7 @@
     <!-- 记一笔 半屏表单 -->
     <div class="sheet-mask" id="sheetMask"></div>
     <section class="sheet" id="sheet" aria-label="记一笔" aria-hidden="true">
+      <div class="sheet-scroll">
       <div class="sheet-head">
         <button class="sheet-cancel" id="btnCancel" type="button">取消</button>
         <div class="type-toggle" aria-label="收支类型">
@@ -160,7 +161,8 @@
         <label for="inputNote">备注</label>
         <input type="text" id="inputNote" placeholder="选填，最多 50 字" maxlength="50">
       </div>
-      <!-- 计算器式数字键盘（参考 IMG_9983 经典布局：4×4 键位，右列 今天/＋/－/＝，支持加减运算） -->
+      </div>
+      <!-- 计算器式数字键盘（参考 IMG_9983 经典布局：4×4 键位，右列 今天/＋/－/＝，支持加减运算）；全屏表单内固定底部，永不被裁切 -->
       <div class="keypad" id="keypad" aria-label="数字键盘">
         <button class="key" data-key="7" type="button">7</button>
         <button class="key" data-key="8" type="button">8</button>
@@ -180,6 +182,17 @@
         <button class="key key-done" data-key="eq" type="button" aria-label="等于">＝</button>
       </div>
       <button class="rec-delete" id="btnRecDelete" type="button" hidden>删除这笔账目</button>
+    </section>
+
+    <!-- 头像选择 半屏表单 -->
+    <div class="sheet-mask" id="avatarMask"></div>
+    <section class="sheet sheet-mini" id="avatarSheet" aria-label="选择头像" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnAvatarCancel" type="button">取消</button>
+        <div class="sheet-title-mini">选个头像</div>
+        <span class="sheet-head-spacer"></span>
+      </div>
+      <div class="avatar-grid" id="avatarGrid"></div>
     </section>
 
     <!-- 分类编辑 半屏表单 -->
@@ -268,23 +281,23 @@
 
     <!-- 底部导航：账户 tab 默认隐藏，在「我的」页开启账户功能后插到第三位 -->
     <nav class="tabbar" aria-label="主导航">
-      <button class="tab active" data-page="page-flow">
-        <span class="tab-icon" aria-hidden="true">📒</span><span class="tab-label">流水</span>
+      <button class="tab active" data-page="page-flow" aria-label="流水">
+        <span class="tab-icon" aria-hidden="true">📒</span>
       </button>
-      <button class="tab" data-page="page-chart">
-        <span class="tab-icon" aria-hidden="true">📊</span><span class="tab-label">图表</span>
+      <button class="tab" data-page="page-chart" aria-label="图表">
+        <span class="tab-icon" aria-hidden="true">📊</span>
       </button>
-      <button class="tab" data-page="page-account" id="tabAccount" hidden>
-        <span class="tab-icon" aria-hidden="true">💳</span><span class="tab-label">账户</span>
+      <button class="tab" data-page="page-account" id="tabAccount" aria-label="账户" hidden>
+        <span class="tab-icon" aria-hidden="true">💳</span>
       </button>
-      <!-- 记一笔：tab 栏中央凸起按钮（绝对定位永远居中；占位格撑出中间空位，账户开启时 tab 变窄居中排列） -->
+      <!-- 记一笔：tab 栏中央凸起按钮（绝对定位永远居中；占位格撑出中间空位） -->
       <span class="tab-spacer" aria-hidden="true"></span>
       <button class="tab-add" id="fabAdd" type="button" aria-label="记一笔">＋</button>
-      <button class="tab" data-page="page-budget">
-        <span class="tab-icon" aria-hidden="true">🎯</span><span class="tab-label">预算</span>
+      <button class="tab" data-page="page-budget" aria-label="预算">
+        <span class="tab-icon" aria-hidden="true">🎯</span>
       </button>
-      <button class="tab" data-page="page-me">
-        <span class="tab-icon" aria-hidden="true">😺</span><span class="tab-label">我的</span>
+      <button class="tab" data-page="page-me" aria-label="我的">
+        <span class="tab-icon" aria-hidden="true">😺</span>
       </button>
     </nav>
 
