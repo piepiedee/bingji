@@ -44,12 +44,12 @@ AI 沟通 persona：可爱猫咪语气（偶尔带"喵"和 🐱），但专业�
 ## Skill 使用规则（2026-12-13 加入）
 
 15. **frontend-design skill**（`C:\Users\jo\.lmstudio\skills\frontend-design\SKILL.md`）：做/改界面视觉、新页面、重设计时先读它，保证视觉风格有意图、不模板化。
-16. **superpowers skill**（本地副本在项目 `.superpowers/skills/`，不进 Git）：按场景选择性读取，不要全读——
+16. **superpowers skill**（2026-12-13 已通过官方安装器装为全局 skill，和 frontend-design 一样出现在技能列表里）：按场景选择性读取，不要全读——
     - 新功能动手前：读 `brainstorming/SKILL.md` + `writing-plans/SKILL.md` 的思路（先问清目标、写清计划再动手）；
     - 出 bug 时：读 `systematic-debugging/SKILL.md`（四阶段找根因，不瞎猜）；
     - 宣称完成前：读 `verification-before-completion/SKILL.md`（先验证再说完成）；
     - 有测试的项目：`test-driven-development/SKILL.md`（本项目暂无测试框架，M6 后若加测试再启用）。
-    - ⚠️ 注意：superpowers 原版为 Claude Code 设计，其中 `dispatching-parallel-agents`、`using-git-worktrees`、`subagent-driven-development` 等依赖本环境没有的机制，只借鉴思路不照搬流程；它的重流程（强制 brainstorm→plan→TDD）对小改动太重，**小改动不必走全流程**，避免拖慢节奏。
+    - ⚠️ 注意：superpowers 原版为 Claude Code 设计，其中 `dispatching-parallel-agents`、`using-git-worktrees`、`subagent-driven-development` 等依赖本环境没有的机制，只借鉴思路不照搬流程；它的重流程（强制 brainstorm→plan→TDD）对小改动太重，**小改动不必走全流程**，避免拖慢节奏。如需停用某个，在 Bionic 设置 → Skills 里关。
 
 ## 里程碑参考（供讨论，不是承诺）
 

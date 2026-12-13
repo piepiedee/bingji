@@ -8,9 +8,6 @@ assets/examples/
 # 无头浏览器临时 profile
 .edge_tmp*/
 
-# superpowers skill 本地副本（工具，不进 Git）
-.superpowers/
-
 # 系统垃圾文件
 Thumbs.db
 .DS_Store
