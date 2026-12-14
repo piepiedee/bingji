@@ -8,7 +8,7 @@
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="./assets/favicon.png" type="image/png">
   <!-- 版本号：每次发布新改动时手动 +1（格式：日期.当天第几版），手机端的「发现新版本」检查靠它 -->
-  <meta name="bingji-version" content="20261214.6">
+  <meta name="bingji-version" content="20261214.7">
   <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -208,9 +208,13 @@
         <div class="sheet-title-mini">🎨 图标管理</div>
         <span class="sheet-head-spacer"></span>
       </div>
-      <p class="tab-icon-hint">先点选一个位置，再挑喜欢的图标</p>
+      <p class="tab-icon-hint">先点选一个位置，再挑图标，或直接打字输入任意 emoji</p>
       <div class="tab-slot-list" id="tabSlotList"></div>
       <div class="icon-grid" id="tabIconGrid"></div>
+      <div class="tab-icon-custom">
+        <input type="text" id="tabIconCustomInput" class="tab-icon-input" placeholder="键盘输入任意 emoji，如 🦊" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="自定义图标">
+        <button type="button" class="tab-icon-use" id="btnTabIconCustom">使用</button>
+      </div>
     </section>
 
     <!-- 分类编辑 半屏表单 -->

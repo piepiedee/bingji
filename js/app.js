@@ -2718,6 +2718,22 @@ var TAB_ICON_SLOTS = [
 ];
 var TAB_ICON_CHOICES = ['📒','📊','','😺','','📈','','📅','','🐱','✨','🔥','','🧾','📌','🏦',''];
 var tabIconSel = 'flow';
+// 取第一个「字素簇」：emoji 可能是多个码点拼成的（如 👨‍👩‍👧、带肤色的 👍🏽），
+// 不能简单按字符切，否则会把组合 emoji 切坏。优先用 Intl.Segmenter，老浏览器回退。
+function firstGrapheme(s) {
+  s = (s || '').trim();
+  if (!s) return '';
+  if (window.Intl && typeof Intl.Segmenter === 'function') {
+    try {
+      var seg = new Intl.Segmenter('zh', { granularity: 'grapheme' });
+      var it = seg.segment(s)[Symbol.iterator]();
+      var first = it.next();
+      if (!first.done && first.value) return first.value.segment;
+    } catch (e) { /* 落到下面的回退 */ }
+  }
+  var arr = Array.from(s);
+  return arr.length ? arr[0] : '';
+}
 function tabIcons() {
   var saved = {};
   try { saved = JSON.parse(localStorage.getItem(TAB_ICONS_KEY) || '{}'); } catch (e) { saved = {}; }
@@ -2782,6 +2798,33 @@ function openTabIconSheet() {
     renderTabIconSheet();
     feedbackClick();
   });
+  // 键盘自定义：像改昵称那样，直接打字输入任意 emoji
+  var customInput = document.getElementById('tabIconCustomInput');
+  var customBtn = document.getElementById('btnTabIconCustom');
+  function applyCustomIcon() {
+    if (!customInput) return;
+    var g = firstGrapheme(customInput.value);
+    if (!g) { showToast('先输入一个 emoji 喵～'); return; }
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(TAB_ICONS_KEY) || '{}'); } catch (err) { saved = {}; }
+    saved[tabIconSel] = g;
+    localStorage.setItem(TAB_ICONS_KEY, JSON.stringify(saved));
+    applyTabIcons();
+    renderTabIconSheet();
+    customInput.value = '';
+    showToast('换好啦，这个图标就归它了～');
+    feedbackClick();
+  }
+  if (customBtn) customBtn.addEventListener('click', applyCustomIcon);
+  if (customInput) {
+    customInput.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); applyCustomIcon(); }
+    });
+    // 手机上键盘会弹起遮住底部表单，聚焦后把输入框滚到可见位置
+    customInput.addEventListener('focus', function () {
+      setTimeout(function () { customInput.scrollIntoView({ block: 'center' }); }, 300);
+    });
+  }
 })();
 
 // ---------- 首次渲染 + 测试钩子 ----------

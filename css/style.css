@@ -2017,6 +2017,40 @@ button, a, input, select, textarea { touch-action: manipulation; }
   background: var(--primary-soft);
 }
 
+/* 图标管理：键盘自定义输入行 */
+.tab-icon-custom { display: flex; gap: 8px; margin-top: 12px; }
+
+.tab-icon-input {
+  flex: 1;
+  min-width: 0;
+  border: 1.5px solid var(--line);
+  border-radius: 12px;
+  background: var(--card-alt);
+  padding: 10px 12px;
+  font-size: 15px;
+  font-family: inherit;
+  color: var(--ink);
+  outline: none;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+
+.tab-icon-input:focus { border-color: var(--primary); }
+
+.tab-icon-use {
+  border: none;
+  border-radius: 12px;
+  background: var(--primary);
+  color: #fff;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+
+.tab-icon-use:active { transform: scale(0.96); }
+
 @media (prefers-reduced-motion: reduce) {
   .fish-fly { animation: none; opacity: 1; }
   .budget-fill { transition: none; }
