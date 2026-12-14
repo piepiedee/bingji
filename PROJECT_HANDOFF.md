@@ -11,7 +11,7 @@
 
 ## Current Status
 
-- **M6 LAUNCHED** (2026-12-13). GitHub Pages live. Batches 1–10 all done.
+- **M6 LAUNCHED** (2026-12-13). GitHub Pages live. Batches 1–14 all done; live version `20261214.10` (commit `858143e`).
 - **Batch 7 (12-14)**: favicon (🐾 `assets/favicon.svg` + `.png` fallback) + frosted-glass tabbar (`--tabbar-bg` rgba tint + `backdrop-filter: blur(14px)`, light/dark variants) + mobile auto-update check: `<meta name="bingji-version" content="YYYYMMDD.N">` in index.html; `versionCheck()` in app.js fetches index.html with `cache:'no-store'` on open (+2s) and on pull-to-refresh, toasts + auto-reloads once on mismatch (sessionStorage guard prevents loops; ledger safe in localStorage).
 - **Batch 8 (12-14)**: premium-feel polish after 10-round audit — motion tokens (`--ease-out`/`--ease-spring`/`--dur-fast`/`--dur-med`), card elevation (`--shadow-card` light/dark), unified orange glow (`--glow`), page transition (`pageIn` 0.22s), tab-dot bounce (`dotIn`), toast spring easing, global `:focus-visible` rings, hidden `.pages` scrollbars, global `prefers-reduced-motion` net. Plus one-time cheat button 「🍱 点外卖 +100🐟」in Me → 关于饼饼记 row (`CHEAT_KEY='bingji_cheat_waimai'`, disabled 「已领过喵」after use). Version `20261214.4`.
 - **Batch 9 (12-14)**: removed the 账户 tab from the bottom bar and the 「账户功能」toggle row in Me page (account data + 记一笔 account-linking kept; `syncAccountTab` is now a harmless no-op). Tab bar is 4 tabs + centered ＋. Version `20261214.5`.
@@ -23,6 +23,11 @@
 - **⚠️ Release ritual**: every time you deploy a change to GitHub Pages, bump the `bingji-version` meta (date.N) or phones won't auto-update.
 - **Me page trimmed (12-14)**: 「音效震动」row removed (it was the app's only sound toggle — sound now defaults on, no UI to turn it off; revisit if user wants it back elsewhere) and 「每月预算」row removed (budget setup lives in the budget tab's 「去设置」).
 - **Preview**: port **8123** (`python -m http.server 8123`); curl first to confirm served content is really Bingji. Screenshot method + test hooks: AGENT.md § Rules / § Test Hooks.
+- **Open questions for user** (asked, awaiting answer):
+  - Batch 12: 「remove shanchuzhetiao」was interpreted as removing the 「删除这笔账目」button from the add/edit sheet — confirm that was right (delete still works via swipe on flow list).
+  - Batch 14: pencil direction — all ✏️ mirrored to face left; emoji rendering differs per device, so confirm on the user's phone and flip back if wrong.
+- **Testing gotcha**: headless Edge reuses `--user-data-dir` state across runs — demo-mode hooks (#budgetpage etc.) pollute later #smoke runs (renderOk=false false alarm). Use a FRESH profile dir per screenshot/smoke run; `.tmp_profile*/`, `.tmp_p/` are gitignored.
+- **Note**: `openBudgetSheet()` no longer takes a catId argument (unified settings form); the `#budgetcatsheet` test hook still runs but the argument is ignored.
 - **Next**: user drives. Phase-2 candidates below are not launch-blocking.
 
 ## Key Decisions
