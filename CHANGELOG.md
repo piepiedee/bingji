@@ -32,6 +32,7 @@
 - 12-14 第十批：`.tab-add` 改平铺居中（flex:1 普通 tab 宽度，40px 圆不凸起）、删 `.tab-spacer`；新增来信弹窗样式（`.letter-*`）与图标管理面板样式（`.tab-slot*`）；`.rec-del-zone` 默认 `visibility:hidden` + `.rec-row` 去 `will-change`
 - 12-14 第十一批：图标管理键盘输入行样式（`.tab-icon-custom` flex 行、`.tab-icon-input` 聚焦橙边、`.tab-icon-use` 橙色主按钮）
 - 12-14 第十二批：分类网格紧凑化（`.cat` padding 10/8→7/6、gap 4→2、图标 22→20px、`.cat-grid` gap 10→8）；删 `.rec-delete` 样式及 `#sheet .rec-delete` 规则
+- 12-14 第十三批：记一笔整页紧凑化——金额区 padding 18→12、标题行 margin 14/8→10/6、`.cat-grid` gap 8→6、`.cat` padding 7/6→5/5、圆点 padding 收紧、`.sheet-row` margin 12→8、输入框 padding 12→10/12、`.subcat-row` gap/margin 收紧、键盘 gap 7→6（键高 40px 不变，保拇指手感）
 - 12-14 第九批：删除 `.tabbar:has(#tabAccount)` 占位格加宽规则及孤立注释（4 tab 自然对称）
 - 12-14 第八批（高级感打磨）：动效 token（`--ease-out`/`--ease-spring`/`--dur-fast`/`--dur-med`）、卡片阴影 `--shadow-card`（日/夜变体，rec-card/chart-card/budget-card/me-card 统一）、橙色光晕 `--glow` 统一 5 类主按钮、页面切换 `pageIn` 动画（0.22s 淡入+上滑）、tab 激活圆点 `dotIn` 弹跳、toast 弹簧缓动、全局 `:focus-visible` 焦点环（无障碍）、`.pages` 滚动条隐藏（App 感）、全局 `prefers-reduced-motion` 兜底
 
