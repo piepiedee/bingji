@@ -8,7 +8,7 @@
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="./assets/favicon.png" type="image/png">
   <!-- 版本号：每次发布新改动时手动 +1（格式：日期.当天第几版），手机端的「发现新版本」检查靠它 -->
-  <meta name="bingji-version" content="20261214.7">
+  <meta name="bingji-version" content="20261214.8">
   <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -149,7 +149,7 @@
       <div class="sheet-amount">
         <span class="amount-sign">¥</span>
         <input type="text" inputmode="decimal" id="inputAmount" placeholder="0.00" readonly aria-label="金额，支持加减运算">
-        <button class="acc-pick-btn" id="btnSheetAcc" type="button" hidden>💳 不挂钩</button>
+        <button class="acc-pick-btn" id="btnSheetAcc" type="button" hidden>💳 无账户</button>
       </div>
       <div class="sheet-label-row">
         <div class="sheet-label">选择分类</div>
@@ -186,7 +186,6 @@
         <button class="key key-fn" data-key="back" type="button" aria-label="退格">⌫</button>
         <button class="key key-done" data-key="eq" type="button" aria-label="等于">＝</button>
       </div>
-      <button class="rec-delete" id="btnRecDelete" type="button" hidden>删除这笔账目</button>
     </section>
 
     <!-- 头像选择 半屏表单 -->
@@ -269,7 +268,7 @@
         <span class="sheet-head-spacer"></span>
       </div>
       <div class="acc-pick-list" id="accPickList"></div>
-      <p class="acc-pick-hint">不想挂钩就选「不挂钩」。</p>
+      <p class="acc-pick-hint">不想挂钩就选「无账户」。</p>
     </section>
 
     <!-- 彩蛋回顾 半屏表单 -->

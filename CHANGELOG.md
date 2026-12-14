@@ -19,6 +19,7 @@
 - 12-14 第九批：移除底部「账户」tab 及我的页「账户功能」开关行（账户数据与记一笔挂钩账户功能保留；`syncAccountTab` 变为无害空操作，测试钩子仍兼容）
 - 12-14 第十批：三件套——①「饼饼的今日来信」每天首次打开弹窗（30 条哲理俏皮短句，按日期取模选句，称呼=昵称+铅笔编辑，`LETTER_KEY` 按天去重）；②图标管理（我的页新行 → 半屏面板选位置+挑图标，`TAB_ICONS_KEY` 存底栏五个图标）；③左滑删除区快速滚动露边修复（删除区 `visibility:hidden`，仅 dragging/open 时可见，移除 `will-change`）
 - 12-14 第十一批：图标管理支持键盘自定义——面板底部新增输入行（`#tabIconCustomInput` + 「使用」按钮，Enter 同效），`firstGrapheme()` 用 `Intl.Segmenter` 取首个字素簇（ZWJ 家庭 emoji/肤色修饰符不切坏，老浏览器回退 `Array.from`），聚焦后延迟 `scrollIntoView` 防手机键盘遮挡；空输入 toast 提示
+- 12-14 第十二批：①修预算页「去设置」无反应（`openBudgetSheet` 引用未定义变量 `hint` 抛 ReferenceError，删该行）；②修键盘数字键吃运算符 bug（旧代码用新段长度算前缀，`5＋3` 变 `53`、`125` 变 `1125`；改为 `oldSeg`/`prefix` 分开计算）；③「不挂钩」改「无账户」（账户选择面板首行、金额旁按钮、选择提示）；④移除记一笔表单内「删除这笔账目」按钮及其死代码（删除仍走流水页左滑）
 
 ## css/style.css（~2100 行）
 
@@ -30,6 +31,7 @@
 - 12-14 第七批：底部导航毛玻璃——`--tabbar-bg` 半透变量（日/夜各一）+ `backdrop-filter: blur(14px)`（含 `-webkit-` 前缀）
 - 12-14 第十批：`.tab-add` 改平铺居中（flex:1 普通 tab 宽度，40px 圆不凸起）、删 `.tab-spacer`；新增来信弹窗样式（`.letter-*`）与图标管理面板样式（`.tab-slot*`）；`.rec-del-zone` 默认 `visibility:hidden` + `.rec-row` 去 `will-change`
 - 12-14 第十一批：图标管理键盘输入行样式（`.tab-icon-custom` flex 行、`.tab-icon-input` 聚焦橙边、`.tab-icon-use` 橙色主按钮）
+- 12-14 第十二批：分类网格紧凑化（`.cat` padding 10/8→7/6、gap 4→2、图标 22→20px、`.cat-grid` gap 10→8）；删 `.rec-delete` 样式及 `#sheet .rec-delete` 规则
 - 12-14 第九批：删除 `.tabbar:has(#tabAccount)` 占位格加宽规则及孤立注释（4 tab 自然对称）
 - 12-14 第八批（高级感打磨）：动效 token（`--ease-out`/`--ease-spring`/`--dur-fast`/`--dur-med`）、卡片阴影 `--shadow-card`（日/夜变体，rec-card/chart-card/budget-card/me-card 统一）、橙色光晕 `--glow` 统一 5 类主按钮、页面切换 `pageIn` 动画（0.22s 淡入+上滑）、tab 激活圆点 `dotIn` 弹跳、toast 弹簧缓动、全局 `:focus-visible` 焦点环（无障碍）、`.pages` 滚动条隐藏（App 感）、全局 `prefers-reduced-motion` 兜底
 
@@ -38,6 +40,7 @@
 - 12-12：四 tab 骨架 → 记一笔表单 → 流水 → 图表 → 我的
 - 12-13：预算 tab、月历容器、图表范围选择器/趋势容器、账户页、商店、关于页（Demo 开关）、翻历卡片、记一笔内分类管理入口
 - 12-13 第五批：键盘 4×4（右列 今天/＋/－/＝）、金额输入 `type="text"`、`#catDots` 圆点、`.tab-spacer`、类型按钮 💸/💰 图标、删预算提示文字
+- 12-14 第十二批：版本号 `20261214.8`；账户按钮与提示文案「不挂钩」→「无账户」；移除 `#btnRecDelete` 按钮
 - 12-14 第六批：tab 栏去文字标签、记一笔表单加 `.sheet-scroll` 包裹、新增 `avatarSheet` 头像选择面板
 - 12-14 第七批：favicon（🐾 SVG + PNG 兜底，`assets/favicon.*`）、`<meta name="bingji-version">` 版本戳（发布时手动 +1）
 - 12-14 第八批：版本号 bump 至 `20261214.4`

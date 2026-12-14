@@ -666,7 +666,6 @@ function openBudgetSheet(catId) {
     if (input) { var cb = getCatBudget(budgetEditTarget); input.value = cb > 0 ? String(cb) : ''; }
   } else {
     if (title) title.textContent = '每月预算';
-    if (hint) hint.textContent = '每个月花销不超过这个数，饼饼会盯着你的喵。填 0 保存 = 清除预算。';
     if (input) { var b = getBudget(); input.value = b > 0 ? String(b) : ''; }
   }
   openSimple('budgetSheet', 'budgetMask');
@@ -994,7 +993,7 @@ function openAccPickSheet() {
   var data = loadAll();
   var accs = accountsOf(data);
   var rows = '<button class="acc-pick-row' + (sheetState.selectedAccountId ? '' : ' selected') + '" data-id="" type="button">' +
-    '<span class="acc-icon" aria-hidden="true">💨</span><span class="acc-name">不挂钩</span></button>';
+    '<span class="acc-icon" aria-hidden="true">💨</span><span class="acc-name">无账户</span></button>';
   rows += accs.map(function (a) {
     return '<button class="acc-pick-row' + (sheetState.selectedAccountId === a.id ? ' selected' : '') + '" data-id="' + a.id + '" type="button">' +
       '<span class="acc-icon" aria-hidden="true">' + a.icon + '</span><span class="acc-name">' + escapeHtml(a.name) + '</span></button>';
@@ -1025,7 +1024,7 @@ function syncSheetAccBtn() {
   btn.hidden = false;
   var data = loadAll();
   var a = sheetState.selectedAccountId ? accById(data, sheetState.selectedAccountId) : null;
-  btn.innerHTML = a ? (a.icon + ' ' + escapeHtml(a.name)) : '💳 不挂钩';
+  btn.innerHTML = a ? (a.icon + ' ' + escapeHtml(a.name)) : '💳 无账户';
 }
 
 // ---------- 下拉刷新（仅流水页） ----------
@@ -1802,8 +1801,6 @@ function openSheet(record) {
   }
   syncSheetTypeBtns();
   renderSheetCats();
-  var delBtn = document.getElementById('btnRecDelete');
-  if (delBtn) delBtn.hidden = !record;
   syncSheetAccBtn();
   mask.classList.add('open');
   sheet.classList.add('open');
@@ -1959,19 +1956,21 @@ function initKeypad() {
     }
     // 数字键和小数点：只作用于「当前数字段」（最后一个运算符之后的部分）
     if (keypadFresh) { v = ''; keypadFresh = false; }
-    var seg = v.replace(/^.*[+\-]/, '');
-    var dot = seg.indexOf('.');
-    var decLen = dot === -1 ? 0 : seg.length - dot - 1;
+    var oldSeg = v.replace(/^.*[+\-]/, '');
+    var prefix = v.slice(0, v.length - oldSeg.length); // 运算符及之前的部分，原样保留
+    var dot = oldSeg.indexOf('.');
+    var decLen = dot === -1 ? 0 : oldSeg.length - dot - 1;
+    var newSeg;
     if (k === '.') {
       if (dot !== -1) return; // 每段最多一个小数点
-      seg = (seg === '' ? '0' : seg) + '.';
+      newSeg = (oldSeg === '' ? '0' : oldSeg) + '.';
     } else {
       if (decLen >= 2) return; // 小数最多 2 位
-      var intLen = dot === -1 ? seg.length : dot;
+      var intLen = dot === -1 ? oldSeg.length : dot;
       if (intLen >= 7) return; // 整数最多 7 位
-      seg = (seg === '0') ? k : seg + k;
+      newSeg = (oldSeg === '0') ? k : oldSeg + k;
     }
-    input.value = v.slice(0, v.length - seg.length) + seg;
+    input.value = prefix + newSeg;
   });
 }
 
@@ -2059,26 +2058,6 @@ function initKeypad() {
     saveAll(data);
     closeSheet();
     renderFlow();
-  });
-
-  var delBtn = document.getElementById('btnRecDelete');
-  if (delBtn) delBtn.addEventListener('click', function () {
-    if (!sheetState.editingId) return;
-    var data = loadAll();
-    var rec = null;
-    data.records.forEach(function (r) { if (r.id === sheetState.editingId) rec = r; });
-    var label = rec ? catLabel(data, rec) : '这笔账目';
-    showConfirm({
-      emoji: '🙀',
-      title: '确定删除这笔账吗？',
-      msg: label + '，删掉就找不回来啦，饼饼也帮不了你喵' }, function () {
-      var d2 = loadAll();
-      d2.records = d2.records.filter(function (r) { return r.id !== sheetState.editingId; });
-      saveAll(d2);
-      closeSheet();
-      renderFlow();
-      showToast('已删除 🐾');
-    });
   });
 })();
 
