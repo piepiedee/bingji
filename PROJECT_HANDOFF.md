@@ -11,17 +11,17 @@
 
 ## Current Status
 
-- **M6 LAUNCHED** (2026-12-13). Batches 1–14 deployed (live version `20261214.10`).
-- **Batch 15 done locally, NOT deployed**: calendar inner-scroll fix, sort-direction toggle, iOS zoom fixes (≥16px inputs + touch-action), budget auto-total from filled category budgets, transparent tabbar + 32px glowing icons, unlimited takeout cheat. Local version `20261214.11`; phones auto-update once deployed.
+- **M6 LAUNCHED** (2026-12-13). Batches 1–15 deployed (live version `20261214.11`).
+- **Batch 12/14/15 open questions all CONFIRMED by user** (commit b06c4de): sheet delete button removal ✓, left-facing pencils ✓, 100% transparent tabbar (no fade needed) ✓.
 - **⚠️ Release ritual**: every deploy must bump the `bingji-version` meta (date.N) or phones won't auto-update.
 - **Preview**: port **8123** (`python -m http.server 8123`); curl first to confirm served content is really Bingji. Screenshot method + test hooks: AGENT.md § Rules / § Test Hooks.
-- **Open questions for user** (awaiting answer):
-  - Batch 12: 「remove shanchuzhetiao」was interpreted as removing the 「删除这笔账目」button from the add/edit sheet — confirm (delete still works via swipe on flow list).
-  - Batch 14: all pencils ✏️ mirrored to face left; emoji rendering differs per device — confirm on the user's phone, flip back if wrong.
-  - Batch 15: transparent tabbar may need a subtle fade if readability suffers on busy lists.
 - **Testing gotcha**: headless Edge reuses `--user-data-dir` state across runs — demo-mode hooks pollute later `#smoke` runs (false renderOk=false). Use a FRESH profile dir per run; `.tmp_profile*/`, `.tmp_p/` are gitignored.
 - **Note**: `openBudgetSheet()` takes no catId argument (unified settings form); `#budgetcatsheet` hook still runs, argument ignored.
-- **Next**: user drives. Phase-2 candidates below are not launch-blocking.
+- **Next**: Batch 16 — 4 user-reported issues on phone (NOT yet fixed, investigation notes below):
+  1. **Avatar sheet (我的页点头像)**: options not clickable & cancel not working. Markup/JS exist (`avatarMask`/`avatarSheet`/`btnAvatarCancel`/`avatarGrid`, `initAvatarSheet` IIFE in js/app.js ~L614). Suspect z-index/stacking — `.sheet-mini` may sit under `.tabbar` (z-index 10) or mask; verify `.sheet`/`.sheet-mask` z-index vs tabbar and whether sheet actually opens on the phone.
+  2. **Tabbar top line**: user wants it gone too. Remove `border-top: 1px solid var(--line)` from `.tabbar` (css/style.css ~L278).
+  3. **Double-tap zoom still happens** despite `* { touch-action: manipulation }` + viewport meta. Try: add `maximum-scale=1, user-scalable=no` to viewport meta AND/OR `document.addEventListener('gesturestart', e => e.preventDefault())` in js/app.js.
+  4. **Safari bottom address bar not hiding on scroll**: app scrolls inside `.pages` (overflow-y:auto) within fixed-height `.app`, so Safari never sees page scroll and keeps its toolbar. Fix approach: let the document itself scroll (height auto / `100dvh` on `.app`) so iOS Safari auto-hides its bottom bar — affects ALL pages, test carefully with safe-area + sticky elements.
 
 ## Key Decisions
 
@@ -33,7 +33,7 @@
 - All deletes get double confirmation; swipe-left delete gesture kept.
 - Category set modeled on mainstream Chinese bookkeeping apps; never resurrect categories the user deleted.
 - Art workflow: AI writes specs/prompts (`assets/ASSET_SPECS.md`), user generates with external AI tools; Logo version A final, ear misalignment awaits external redraw.
-- Tab bar: icon-only (no text labels), fully transparent background (no blur), 32px icons with orange glow, active dot.
+- Tab bar: icon-only (no text labels), fully transparent background (no blur), 32px icons with orange glow, active dot; top border-line removal is a Batch-16 TODO.
 - Add-entry & category-edit forms are full-screen (keyboard pinned bottom, never cut by the Safari toolbar).
 - Budget: total optional; with no total set, overview uses sum of filled category budgets.
 
