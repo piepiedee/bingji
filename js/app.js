@@ -653,22 +653,32 @@ function closeSimple(sheetId, maskId) {
   if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
 }
 
-// ---------- 每月预算（总预算 + 大类预算共用一个表单） ----------
-var budgetEditTarget = null; // null = 总预算；否则为大类分类 id
-function openBudgetSheet(catId) {
-  budgetEditTarget = catId || null;
+// ---------- 预算设置（总预算 + 全部大类分项预算，统一在一个表单里改） ----------
+function openBudgetSheet() {
   var title = document.getElementById('budgetSheetTitle');
+  if (title) title.textContent = '预算设置';
   var input = document.getElementById('inputBudget');
-  if (budgetEditTarget) {
-    var data = loadAll();
-    var c = catById(data, budgetEditTarget);
-    if (title) title.textContent = '「' + (c ? c.name : '分类') + '」预算';
-    if (input) { var cb = getCatBudget(budgetEditTarget); input.value = cb > 0 ? String(cb) : ''; }
-  } else {
-    if (title) title.textContent = '每月预算';
-    if (input) { var b = getBudget(); input.value = b > 0 ? String(b) : ''; }
-  }
+  if (input) { var b = getBudget(); input.value = b > 0 ? String(b) : ''; }
+  renderBudgetSetList();
   openSimple('budgetSheet', 'budgetMask');
+}
+
+// 分项列表：每个支出大类一行，行内直接填预算（留空/0 = 不设）
+function renderBudgetSetList() {
+  var list = document.getElementById('budgetSetList');
+  if (!list) return;
+  var data = loadAll();
+  var catBudgets = getCatBudgets();
+  list.innerHTML = topCats(data, 'expense').map(function (c) {
+    var v = catBudgets[c.id] || 0;
+    return '<div class="budget-set-row">'
+      + '<span class="bs-icon" aria-hidden="true">' + c.icon + '</span>'
+      + '<span class="bs-name">' + escapeHtml(c.name) + '</span>'
+      + '<input type="number" inputmode="decimal" class="bs-input" data-id="' + c.id + '"'
+      + ' placeholder="未设" min="0" step="1" value="' + (v > 0 ? v : '') + '"'
+      + ' aria-label="' + escapeHtml(c.name) + '预算">'
+      + '</div>';
+  }).join('');
 }
 
 (function initBudgetSheet() {
@@ -679,26 +689,26 @@ function openBudgetSheet(catId) {
   if (mask) mask.addEventListener('click', function () { closeSimple('budgetSheet', 'budgetMask'); });
   if (cancel) cancel.addEventListener('click', function () { closeSimple('budgetSheet', 'budgetMask'); });
   if (save) save.addEventListener('click', function () {
+    // 总预算
     var v = parseFloat(input.value);
     if (isNaN(v) || v < 0) v = 0;
-    if (budgetEditTarget) {
-      setCatBudget(budgetEditTarget, v);
-      // 保存后检查大类合计是否超总预算，超了就温油提醒一句
-      var tBudget = getBudget();
-      var cSum = 0;
-      var cAll = getCatBudgets();
-      Object.keys(cAll).forEach(function (k) { cSum += parseFloat(cAll[k]) || 0; });
-      if (v > 0 && tBudget > 0 && cSum > tBudget) {
-        showToast('设好啦～不过大类合计 ¥' + fmtMoney(cSum) + ' 超过总预算 ¥' + fmtMoney(tBudget) + ' 了喵 ⚠️');
-      } else {
-        showToast(v > 0 ? '分类预算设好啦，饼饼盯着它喵 🎯' : '已清除该分类预算');
-      }
-    } else if (v > 0) {
-      localStorage.setItem(BUDGET_KEY, String(v));
-      showToast('预算设好啦，饼饼盯着你喵 🎯');
+    if (v > 0) localStorage.setItem(BUDGET_KEY, String(v));
+    else localStorage.removeItem(BUDGET_KEY);
+    // 全部分项预算：只存 >0 的，留空即清除
+    var cats = {};
+    document.querySelectorAll('#budgetSetList .bs-input').forEach(function (inp) {
+      var cv = parseFloat(inp.value);
+      if (!isNaN(cv) && cv > 0) cats[inp.getAttribute('data-id')] = cv;
+    });
+    if (Object.keys(cats).length) localStorage.setItem(BUDGET_CAT_KEY, JSON.stringify(cats));
+    else localStorage.removeItem(BUDGET_CAT_KEY);
+    // 保存后检查大类合计是否超总预算，超了就温油提醒一句
+    var cSum = 0;
+    Object.keys(cats).forEach(function (k) { cSum += cats[k]; });
+    if (v > 0 && cSum > v) {
+      showToast('存好啦～不过分项合计 ¥' + fmtMoney(cSum) + ' 超过总预算 ¥' + fmtMoney(v) + ' 了喵 ⚠️');
     } else {
-      localStorage.removeItem(BUDGET_KEY);
-      showToast('已清除预算');
+      showToast('预算存好啦，饼饼盯着你喵 🎯');
     }
     closeSimple('budgetSheet', 'budgetMask');
     renderFlow();
@@ -767,7 +777,7 @@ function renderBudget() {
 
   // --- 大类预算 ---
   html += '<div class="chart-card">'
-        + '<div class="chart-card-title">大类预算 <span class="chart-card-hint">点分类设置 / 修改</span></div>';
+        + '<div class="chart-card-title">大类预算 <button class="cat-mgmt-link" id="btnBudgetSetAll" type="button">⚙️ 去设置</button></div>';
 
   // 软提醒：大类预算合计超过总预算时提示（不强制拦截，两者是独立目标）
   var catSum = 0;
@@ -777,11 +787,11 @@ function renderBudget() {
           + '。不强制，但饼饼建议你捋一捋喵～</div>';
   }
   if (rows.length === 0) {
-    html += '<div class="budget-none-hint">还没有分类预算喵。点下面的大类，给常花的类别设个上限吧：</div>';
+    html += '<div class="budget-none-hint">还没有分类预算喵。点右上「去设置」，给常花的类别设个上限吧：</div>';
     topCats(data, 'expense').forEach(function (c) {
-      html += '<div class="cb-row" data-id="' + c.id + '">'
+      html += '<div class="cb-row">'
             + '<div class="cb-head"><span class="cb-icon">' + c.icon + '</span><span class="cb-name">' + c.name + '</span>'
-            + '<span class="cb-amts">未设预算 ›</span></div>'
+            + '<span class="cb-amts">未设预算</span></div>'
             + '</div>';
     });
   } else {
@@ -793,7 +803,7 @@ function renderBudget() {
             + (r.budget > 0
                 ? '<span class="cb-amts">¥' + fmtMoney(r.spent) + ' / ¥' + fmtMoney(r.budget)
                   + (rOver ? ' <span class="cb-over">超了!</span>' : '') + '</span>'
-                : '<span class="cb-amts">¥' + fmtMoney(r.spent) + ' · 未设预算 ›</span>')
+                : '<span class="cb-amts">¥' + fmtMoney(r.spent) + ' · 未设预算</span>')
             + '</div>'
             + (r.budget > 0
                 ? '<div class="cb-track"><div class="cb-fill' + (rOver ? ' over' : '') + '" style="width:' + rPct + '%"></div></div>'
@@ -806,10 +816,10 @@ function renderBudget() {
   body.innerHTML = html;
 
   var ringBtn = document.getElementById('btnBudgetRingSet');
-  if (ringBtn) ringBtn.addEventListener('click', function () { openBudgetSheet(null); });
-  body.querySelectorAll('.cb-row').forEach(function (row) {
-    row.addEventListener('click', function () { openBudgetSheet(row.dataset.id); });
-  });
+  if (ringBtn) ringBtn.addEventListener('click', function () { openBudgetSheet(); });
+  // 分项预算只能在「去设置」表单里改，页面上的行不再可点
+  var setAllBtn = document.getElementById('btnBudgetSetAll');
+  if (setAllBtn) setAllBtn.addEventListener('click', function () { openBudgetSheet(); });
 }
 
 // ---------- 账户（可选功能，默认关闭；在「我的」页开启） ----------
@@ -2695,7 +2705,6 @@ var TAB_ICON_SLOTS = [
   { key: 'budget', name: '预算' },
   { key: 'me', name: '我的' }
 ];
-var TAB_ICON_CHOICES = ['📒','📊','','😺','','📈','','📅','','🐱','✨','🔥','','🧾','📌','🏦',''];
 var tabIconSel = 'flow';
 // 取第一个「字素簇」：emoji 可能是多个码点拼成的（如 👨‍👩‍👧、带肤色的 👍🏽），
 // 不能简单按字符切，否则会把组合 emoji 切坏。优先用 Intl.Segmenter，老浏览器回退。
@@ -2740,12 +2749,6 @@ function renderTabIconSheet() {
         '<span class="slot-ic">' + ic[s.key] + '</span><span class="slot-name">' + s.name + '</span></button>';
     }).join('');
   }
-  var grid = document.getElementById('tabIconGrid');
-  if (grid) {
-    grid.innerHTML = TAB_ICON_CHOICES.map(function (c) {
-      return '<button type="button" class="icon-pick' + (c === ic[tabIconSel] ? ' selected' : '') + '" data-ic="' + c + '">' + c + '</button>';
-    }).join('');
-  }
 }
 function openTabIconSheet() {
   tabIconSel = 'flow';
@@ -2762,18 +2765,6 @@ function openTabIconSheet() {
     var b = e.target.closest ? e.target.closest('.tab-slot') : null;
     if (!b) return;
     tabIconSel = b.getAttribute('data-slot');
-    renderTabIconSheet();
-    feedbackClick();
-  });
-  var grid = document.getElementById('tabIconGrid');
-  if (grid) grid.addEventListener('click', function (e) {
-    var b = e.target.closest ? e.target.closest('.icon-pick') : null;
-    if (!b) return;
-    var saved = {};
-    try { saved = JSON.parse(localStorage.getItem(TAB_ICONS_KEY) || '{}'); } catch (err) { saved = {}; }
-    saved[tabIconSel] = b.getAttribute('data-ic');
-    localStorage.setItem(TAB_ICONS_KEY, JSON.stringify(saved));
-    applyTabIcons();
     renderTabIconSheet();
     feedbackClick();
   });
@@ -2799,9 +2790,13 @@ function openTabIconSheet() {
     customInput.addEventListener('keydown', function (e) {
       if (e.key === 'Enter') { e.preventDefault(); applyCustomIcon(); }
     });
-    // 手机上键盘会弹起遮住底部表单，聚焦后把输入框滚到可见位置
+    // 手机上键盘会弹起遮住底部表单：只滚表单自己内部，绝不用 scrollIntoView
+    // （scrollIntoView 会连带滚动背后的页面，导致关表单后我的页停在半截）
+    var sheetEl = document.getElementById('tabIconSheet');
     customInput.addEventListener('focus', function () {
-      setTimeout(function () { customInput.scrollIntoView({ block: 'center' }); }, 300);
+      setTimeout(function () {
+        if (sheetEl) sheetEl.scrollTop = sheetEl.scrollHeight;
+      }, 300);
     });
   }
 })();

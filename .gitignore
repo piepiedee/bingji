@@ -7,6 +7,9 @@ assets/examples/
 
 # 无头浏览器临时 profile
 .edge_tmp*/
+.tmp_profile*/
+.tmp_p/
+dom_dump.html
 
 # 系统垃圾文件
 Thumbs.db

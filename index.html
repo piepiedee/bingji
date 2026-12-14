@@ -8,7 +8,7 @@
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="./assets/favicon.png" type="image/png">
   <!-- 版本号：每次发布新改动时手动 +1（格式：日期.当天第几版），手机端的「发现新版本」检查靠它 -->
-  <meta name="bingji-version" content="20261214.9">
+  <meta name="bingji-version" content="20261214.10">
   <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -207,9 +207,8 @@
         <div class="sheet-title-mini">🎨 图标管理</div>
         <span class="sheet-head-spacer"></span>
       </div>
-      <p class="tab-icon-hint">先点选一个位置，再挑图标，或直接打字输入任意 emoji</p>
+      <p class="tab-icon-hint">先点选一个位置，再像改昵称那样打字输入任意 emoji</p>
       <div class="tab-slot-list" id="tabSlotList"></div>
-      <div class="icon-grid" id="tabIconGrid"></div>
       <div class="tab-icon-custom">
         <input type="text" id="tabIconCustomInput" class="tab-icon-input" placeholder="键盘输入任意 emoji，如 🦊" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" aria-label="自定义图标">
         <button type="button" class="tab-icon-use" id="btnTabIconCustom">使用</button>
@@ -318,18 +317,20 @@
       </button>
     </nav>
 
-    <!-- 预算 半屏表单 -->
+    <!-- 预算设置 半屏表单：总预算 + 全部大类分项预算统一编辑 -->
     <div class="sheet-mask" id="budgetMask"></div>
-    <section class="sheet" id="budgetSheet" aria-label="每月预算" aria-hidden="true">
+    <section class="sheet" id="budgetSheet" aria-label="预算设置" aria-hidden="true">
       <div class="sheet-head">
         <button class="sheet-cancel" id="btnBudgetCancel" type="button">取消</button>
-        <div class="sheet-title-mini" id="budgetSheetTitle">每月预算</div>
+        <div class="sheet-title-mini" id="budgetSheetTitle">预算设置</div>
         <button class="sheet-save" id="btnBudgetSave" type="button">保存</button>
       </div>
+      <div class="budget-set-total-label">每月总预算</div>
       <div class="sheet-amount">
         <span class="amount-sign">¥</span>
-        <input type="number" inputmode="decimal" id="inputBudget" placeholder="0" min="0" step="1" aria-label="预算金额">
+        <input type="number" inputmode="decimal" id="inputBudget" placeholder="0" min="0" step="1" aria-label="总预算金额">
       </div>
+      <div class="budget-set-list" id="budgetSetList"></div>
     </section>
 
     <!-- 备份 半屏表单 -->
