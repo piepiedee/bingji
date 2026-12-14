@@ -15,7 +15,6 @@
   --line: #F0E4D2;
   --danger-soft: #FBEAE8; /* 删除按钮按下底色 */
   --card-alt: #FFFCF5;    /* 小类行等微差底色 */
-  --tabbar-bg: rgba(255, 255, 255, 0.62); /* 底部导航毛玻璃底色（日间） */
   --radius: 14px;
   /* 动效与层次令牌（审计 R1/R2）：统一的「手感」语言，避免各处各写各的 */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   /* 快出慢收，干净利落 */
@@ -39,7 +38,6 @@
   --line: #3B3327;
   --danger-soft: #3A2523;
   --card-alt: #241F17;
-  --tabbar-bg: rgba(42, 36, 27, 0.62);    /* 底部导航毛玻璃底色（夜间） */
   --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.35), 0 6px 18px rgba(0, 0, 0, 0.4); /* 夜间阴影更重才看得见 */
   --glow: 0 4px 14px rgba(245, 166, 35, 0.22);
 }
@@ -67,7 +65,8 @@ body {
      .rec-row 自己的 pan-y 不受影响，左滑手势照常 */
   touch-action: manipulation;
 }
-button, a, input, select, textarea { touch-action: manipulation; }
+/* 双击缩放禁令加强版：所有元素都禁双击放大（.rec-row 自己的 pan-y 优先级更高，左滑手势照常） */
+* { touch-action: manipulation; }
 
 .app {
   max-width: 430px;
@@ -274,10 +273,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
   right: 0;
   bottom: 0;
   display: flex;
-  /* 毛玻璃导航：半透底色 + 背景模糊，账目从下面滑过时仍可读 */
-  background: var(--tabbar-bg);
-  -webkit-backdrop-filter: blur(14px); /* Safari/iOS 需要带前缀的版本 */
-  backdrop-filter: blur(14px);
+  /* 全透明导航：不要底色不要模糊，只留图标（发光）和顶部细线 */
+  background: transparent;
   border-top: 1px solid var(--line);
   padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
   /* 必须高于 .rec-row 的 z-index:1，否则滚动时账目行会盖住导航栏 */
@@ -300,7 +297,12 @@ button, a, input, select, textarea { touch-action: manipulation; }
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-.tab .tab-icon { font-size: 27px; line-height: 1.15; }
+/* 图标放大到 32px（原 27px ×1.2）+ 橘光晕：透明底栏上靠发光保持可读 */
+.tab .tab-icon {
+  font-size: 32px;
+  line-height: 1.15;
+  filter: drop-shadow(0 0 7px rgba(245, 166, 35, 0.55));
+}
 
 .tab.active { color: var(--primary); }
 
@@ -658,7 +660,8 @@ button, a, input, select, textarea { touch-action: manipulation; }
   background: var(--bg);
   border-radius: 10px;
   padding: 10px 12px;
-  font-size: 15px;
+  /* ≥16px：iOS 聚焦小于 16px 的输入框会自动放大屏幕，这是根治办法 */
+  font-size: 16px;
   color: var(--ink);
   font-family: inherit;
   outline: none;
@@ -996,7 +999,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   background: var(--bg);
   border-radius: 10px;
   padding: 12px;
-  font-size: 15px;
+  font-size: 16px; /* ≥16px：防 iOS 聚焦自动放大 */
   color: var(--ink);
   font-family: inherit;
   outline: none;
@@ -1434,7 +1437,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   background: var(--bg);
   border-radius: 10px;
   padding: 8px 10px;
-  font-size: 15px;
+  font-size: 16px; /* ≥16px：防 iOS 聚焦自动放大 */
   color: var(--ink);
   font-family: inherit;
   outline: none;
@@ -2044,7 +2047,7 @@ button, a, input, select, textarea { touch-action: manipulation; }
   border-radius: 12px;
   background: var(--card-alt);
   padding: 10px 12px;
-  font-size: 15px;
+  font-size: 16px; /* ≥16px：防 iOS 聚焦自动放大 */
   font-family: inherit;
   color: var(--ink);
   outline: none;

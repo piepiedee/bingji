@@ -245,7 +245,6 @@ function saveAll(data) {
 
 // ---------- 游戏化：小鱼干 / 连续打卡 / 预算 / 上次用的分类 ----------
 var FISH_KEY = 'bingji_fish';
-var CHEAT_KEY = 'bingji_cheat_waimai'; // 外卖彩蛋：每台设备只能领一次 +100 小鱼干
 var STREAK_KEY = 'bingji_streak';
 var BUDGET_KEY = 'bingji_budget';
 var BUDGET_CAT_KEY = 'bingji_budget_cats'; // 大类预算：{ 分类id: 金额 }，与总预算分开存
@@ -547,9 +546,7 @@ function renderMe() {
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
     '<div class="list-item" id="itemTabIcons">🎨 图标管理<span class="list-item-note">自定义底栏</span></div>' +
     '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.4</span>' +
-      (localStorage.getItem(CHEAT_KEY)
-        ? '<button class="mini-btn" id="btnCheatWaimai" type="button" disabled>已领过喵</button>'
-        : '<button class="mini-btn" id="btnCheatWaimai" type="button">🍱 点外卖 +100🐟</button>') +
+    '<button class="mini-btn" id="btnCheatWaimai" type="button">🍱 点外卖 +100🐟</button>' +
     '</div>';
   wireMeItems();
 }
@@ -588,16 +585,14 @@ function wireMeItems() {
   if (itemTabIcons) itemTabIcons.addEventListener('click', openTabIconSheet);
   var itemAbout = document.getElementById('itemAbout');
   if (itemAbout) itemAbout.addEventListener('click', openAboutSheet);
-  // 外卖彩蛋按钮：stopPropagation 防止误开关于页；一次性 +100 小鱼干
+  // 外卖彩蛋按钮：stopPropagation 防止误开关于页；每点一次 +100 小鱼干，不限次数
   var cheatBtn = document.getElementById('btnCheatWaimai');
   if (cheatBtn) cheatBtn.addEventListener('click', function (e) {
     e.stopPropagation();
-    if (localStorage.getItem(CHEAT_KEY)) { showToast('这顿已经点过啦，饼饼说下次再说喵 🐾'); return; }
-    localStorage.setItem(CHEAT_KEY, '1');
     localStorage.setItem(FISH_KEY, String(getFish() + 100));
-    renderMe();
     feedbackClick();
     showToast('外卖到！+100 小鱼干，饼饼勉为其难陪你吃 🐟');
+    renderMe();
   });
 }
 
@@ -724,8 +719,13 @@ function renderBudget() {
   var data = loadAll();
   var now = new Date();
   var monthPrefix = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
-  var total = getBudget();
   var catBudgets = getCatBudgets();
+  // 大类预算合计：总预算未设时，这个合计就是显示的总额（有几个算几个）
+  var catSum = 0;
+  Object.keys(catBudgets).forEach(function (k) { catSum += parseFloat(catBudgets[k]) || 0; });
+  var totalSet = getBudget();
+  var totalAuto = totalSet <= 0 && catSum > 0;
+  var total = totalSet > 0 ? totalSet : catSum;
 
   // 本月支出按大类汇总
   var spentByTop = {};
@@ -773,15 +773,14 @@ function renderBudget() {
         +   '<div class="budget-stat"><div class="budget-stat-num expense">¥' + fmtMoney(mExp) + '</div><div class="budget-stat-label">已花</div></div>'
         +   '<div class="budget-stat"><div class="budget-stat-num' + (over ? ' expense' : '') + '">' + (total > 0 ? '¥' + fmtMoney(total - mExp) : '—') + '</div><div class="budget-stat-label">' + (over ? '超支' : '剩余') + '</div></div>'
         + '</div>'
+        + (totalAuto ? '<div class="budget-tip">未设总预算，按已填的大类预算合计计算喵 🐾</div>' : '')
         + '</div>';
 
   // --- 大类预算 ---
   html += '<div class="chart-card">'
         + '<div class="chart-card-title">大类预算 <button class="cat-mgmt-link" id="btnBudgetSetAll" type="button">⚙️ 去设置</button></div>';
 
-  // 软提醒：大类预算合计超过总预算时提示（不强制拦截，两者是独立目标）
-  var catSum = 0;
-  Object.keys(catBudgets).forEach(function (k) { catSum += parseFloat(catBudgets[k]) || 0; });
+  // 软提醒：大类预算合计超过总预算时提示（不强制拦截；总预算自动取大类合计时两者相等，不会触发）
   if (total > 0 && catSum > total) {
     html += '<div class="budget-warn">⚠️ 大类预算合计 ¥' + fmtMoney(catSum) + ' 超过了总预算 ¥' + fmtMoney(total)
           + '。不强制，但饼饼建议你捋一捋喵～</div>';
@@ -1515,7 +1514,13 @@ function renderFlowCal(data, now, monthPrefix) {
       cell.classList.add('sel');
       var target = document.getElementById('day-' + ds);
       if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        // 只滚内层内容区 .pages：scrollIntoView 会连外层应用框一起滚，
+        // 在 iPhone 上把整个框架顶上去、底部留白
+        var pages = document.querySelector('.pages');
+        if (pages) {
+          var top = target.getBoundingClientRect().top - pages.getBoundingClientRect().top + pages.scrollTop - 8;
+          pages.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+        }
       } else {
         showToast('这天还没有账目喵 🐾');
       }
@@ -2352,6 +2357,7 @@ var CHART_COLORS = ['#F5A623', '#E8834A', '#C9453A', '#8A6DBA', '#4A90D9', '#3A9
 var donutRange = 'month';   // month | 3m | 6m | 12m | year | all
 var donutOpenCat = null;    // 当前展开的大类名（null = 收起）
 var donutSort = 'amount';   // amount | time
+var donutSortDir = -1;      // -1 = 降序（大→小 / 新→旧），1 = 升序；再点已激活的排序按钮即翻转方向
 var trendYear = null;       // 趋势图年份，null = 跟随当前年
 var trendLastYear = null;   // 上次渲染的年份（控制默认滚动位置只在换年时重置）
 
@@ -2533,15 +2539,22 @@ function donutDetailHtml(data, rg) {
       amount: r.amount
     });
   });
+  var dir = donutSortDir;
   if (donutSort === 'time') {
-    rows.sort(function (a, b) { return a.date < b.date ? 1 : a.date > b.date ? -1 : b.amount - a.amount; });
+    rows.sort(function (a, b) {
+      var c = a.date < b.date ? -1 : (a.date > b.date ? 1 : 0);
+      return c !== 0 ? c * dir : dir * (a.amount - b.amount);
+    });
   } else {
-    rows.sort(function (a, b) { return b.amount - a.amount; });
+    rows.sort(function (a, b) { return dir * (a.amount - b.amount); });
   }
+  // 激活的排序按钮带方向箭头：▼ 大→小，▲ 小→大
+  var arrowAmt = donutSort === 'amount' ? (donutSortDir === -1 ? ' ▼' : ' ▲') : '';
+  var arrowTime = donutSort === 'time' ? (donutSortDir === -1 ? ' ▼' : ' ▲') : '';
   var html = '<div class="legend-detail"><div class="detail-head">'
     + '<span class="detail-sort">'
-    + '<button type="button" class="sort-btn' + (donutSort === 'amount' ? ' active' : '') + '" data-sort="amount">按金额</button>'
-    + '<button type="button" class="sort-btn' + (donutSort === 'time' ? ' active' : '') + '" data-sort="time">按时间</button>'
+    + '<button type="button" class="sort-btn' + (donutSort === 'amount' ? ' active' : '') + '" data-sort="amount">按金额' + arrowAmt + '</button>'
+    + '<button type="button" class="sort-btn' + (donutSort === 'time' ? ' active' : '') + '" data-sort="time">按时间' + arrowTime + '</button>'
     + '</span></div>';
   if (!rows.length) {
     html += '<div class="detail-empty">这个范围内还没有明细喵 🐾</div>';
@@ -2585,7 +2598,9 @@ function donutDetailHtml(data, rg) {
     legend.addEventListener('click', function (e) {
       var sbtn = e.target.closest('.sort-btn');
       if (sbtn) {
-        donutSort = sbtn.getAttribute('data-sort');
+        var s = sbtn.getAttribute('data-sort');
+        if (donutSort === s) donutSortDir = -donutSortDir; // 再点已激活按钮：翻转方向
+        else { donutSort = s; donutSortDir = -1; }         // 换排序方式：回到降序
         renderChart();
         return;
       }
@@ -2889,6 +2904,13 @@ maybeShowLetter();
   } else if (hash === '#budgetpage') {
     // 测试钩子：演示数据 + 总预算 3000 + 三个大类预算，看预算页
     localStorage.setItem(BUDGET_KEY, '3000');
+    localStorage.setItem(BUDGET_CAT_KEY, JSON.stringify({ c_food: 800, c_transport: 300, c_shopping: 600 }));
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-budget');
+    renderBudget();
+  } else if (hash === '#budgetauto') {
+    // 测试钩子：演示数据 + 只设大类预算、不设总预算 → 预算页总额应自动取大类合计
+    localStorage.removeItem(BUDGET_KEY);
     localStorage.setItem(BUDGET_CAT_KEY, JSON.stringify({ c_food: 800, c_transport: 300, c_shopping: 600 }));
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
     showPage('page-budget');

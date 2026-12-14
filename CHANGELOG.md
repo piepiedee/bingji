@@ -21,6 +21,9 @@
 - 12-14 第十一批：图标管理支持键盘自定义——面板底部新增输入行（`#tabIconCustomInput` + 「使用」按钮，Enter 同效），`firstGrapheme()` 用 `Intl.Segmenter` 取首个字素簇（ZWJ 家庭 emoji/肤色修饰符不切坏，老浏览器回退 `Array.from`），聚焦后延迟 `scrollIntoView` 防手机键盘遮挡；空输入 toast 提示
 - 12-14 第十二批：①修预算页「去设置」无反应（`openBudgetSheet` 引用未定义变量 `hint` 抛 ReferenceError，删该行）；②修键盘数字键吃运算符 bug（旧代码用新段长度算前缀，`5＋3` 变 `53`、`125` 变 `1125`；改为 `oldSeg`/`prefix` 分开计算）；③「不挂钩」改「无账户」（账户选择面板首行、金额旁按钮、选择提示）；④移除记一笔表单内「删除这笔账目」按钮及其死代码（删除仍走流水页左滑）
 
+- 12-14 第十四批：预算设置表单重构——总预算 + 全部大类分项预算统一在一个表单改（`renderBudgetSetList`），`openBudgetSheet()` 不再收 catId 参数；预算页大类行改纯展示（删点击监听）；「⚙️ 去设置」入口
+- 12-14 第十五批：①日历点日期改只滚内层 `.pages`（scrollIntoView 在 iPhone 上把整个应用框顶起、底部留白）；②图表下钻排序按钮再点已激活者翻转方向（`donutSortDir`，▼大→小/▲小→大）；③预算页总预算未设时总额环/统计自动取已填大类预算合计（提示行 + 新 `#budgetauto` 钩子）；④外卖彩蛋改不限次（删 `CHEAT_KEY` 与「已领过喵」禁用态）
+
 ## css/style.css（~2100 行）
 
 - 12-12：橘猫主题（#F5A623 + 奶油白）、手机优先 390px、大按钮导航
@@ -37,6 +40,8 @@
 - 12-14 第九批：删除 `.tabbar:has(#tabAccount)` 占位格加宽规则及孤立注释（4 tab 自然对称）
 - 12-14 第八批（高级感打磨）：动效 token（`--ease-out`/`--ease-spring`/`--dur-fast`/`--dur-med`）、卡片阴影 `--shadow-card`（日/夜变体，rec-card/chart-card/budget-card/me-card 统一）、橙色光晕 `--glow` 统一 5 类主按钮、页面切换 `pageIn` 动画（0.22s 淡入+上滑）、tab 激活圆点 `dotIn` 弹跳、toast 弹簧缓动、全局 `:focus-visible` 焦点环（无障碍）、`.pages` 滚动条隐藏（App 感）、全局 `prefers-reduced-motion` 兜底
 
+- 12-14 第十五批：①底栏全透明（删 `--tabbar-bg` 变量与 backdrop-filter，留顶部细线）；②`.tab-icon` 27→32px + 橘光晕 drop-shadow；③表单输入/下拉统一 ≥16px（`.sheet-row input/select`、`.bs-input`、`.tab-icon-input`）防 iOS 聚焦自动放大；④`* { touch-action: manipulation }` 全禁双击缩放
+
 ## index.html（~360 行）
 
 - 12-12：四 tab 骨架 → 记一笔表单 → 流水 → 图表 → 我的
@@ -48,6 +53,10 @@
 - 12-14 第八批：版本号 bump 至 `20261214.4`
 - 12-14 第十批：tab 栏加号改内嵌 span 结构、新增来信弹窗与图标管理面板 markup、版本号 bump 至 `20261214.6`
 - 12-14 第十一批：图标管理面板新增 `.tab-icon-custom` 输入行（输入框+使用按钮，hint 文案更新）、版本号 bump 至 `20261214.7`
+- 12-14 第十三批：版本号 bump 至 `20261214.9`
+- 12-14 第十四批：版本号 bump 至 `20261214.10`
+
+- 12-14 第十五批：版本号 bump 至 `20261214.11`
 
 ## AGENT.md（项目规则）
 
@@ -58,6 +67,8 @@
 - 12-13 深夜二轮：用户手动精简至规则 1–17；新增规则 17 housekeeping（常驻文档去历史化、历史入 CHANGELOG）与规则 18 用户命令 `handoff`（触发交接刷新），Test Hooks 顺延为 19
 - 12-14：截图命名规则（倒计时前缀）加了又删——用户认为不值得折腾，改为描述性命名，规则 7 只留「截图放 screenshots/、留 2 天」
 
+- 12-14 第十五批：测试钩子清单补 `#budgetauto`（只设大类预算、不设总预算）
+
 ## PROJECT_HANDOFF.md（交接文档）
 
 - 12-12：初始化 → UI 待拍板 → 改名饼饼记
@@ -66,3 +77,4 @@
 - 12-13 深夜：全文改写为精简英文（与 AGENT.md 同步），内容与结构不变
 - 12-13 深夜二轮瘦身：规则引用改为按节名（防编号变动断链）、删 commit hash/重复项、「M6 等待」合并为一处、Phase-2 候选独立成节
 - 12-14：M6 上线后刷新——状态改为「已上线 + 批次 1–6 完成」、补 tab 栏/全屏表单决策、补 `bingji_nick`/`bingji_avatar` 字段
+- 12-14：handoff 刷新——批次 7–15 明细移入本文件，正文只留当前状态 + 待办 + 常驻决策；tab 栏决策更新为透明底栏 + 32px 发光图标
