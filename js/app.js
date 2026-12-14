@@ -545,6 +545,7 @@ function renderMe() {
     '<div class="list-item" id="itemEgg">🥚 饼饼的碎碎念<span class="list-item-note">' + (getEggs().length ? getEggs().length + ' 条彩蛋' : '去看看') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
+    '<div class="list-item" id="itemTabIcons">🎨 图标管理<span class="list-item-note">自定义底栏</span></div>' +
     '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.4</span>' +
       (localStorage.getItem(CHEAT_KEY)
         ? '<button class="mini-btn" id="btnCheatWaimai" type="button" disabled>已领过喵</button>'
@@ -583,6 +584,8 @@ function wireMeItems() {
   });
   var itemBackup = document.getElementById('itemBackup');
   if (itemBackup) itemBackup.addEventListener('click', openBackupSheet);
+  var itemTabIcons = document.getElementById('itemTabIcons');
+  if (itemTabIcons) itemTabIcons.addEventListener('click', openTabIconSheet);
   var itemAbout = document.getElementById('itemAbout');
   if (itemAbout) itemAbout.addEventListener('click', openAboutSheet);
   // 外卖彩蛋按钮：stopPropagation 防止误开关于页；一次性 +100 小鱼干
@@ -1633,6 +1636,7 @@ var SWIPE_ZONE_W = 76; // 删除区宽度（px）
 function resetSwipe(sw) {
   if (!sw) return;
   sw._open = false;
+  sw.classList.remove('open');
   var r = sw.querySelector('.rec-row');
   if (r) {
     r.style.transition = 'transform 0.25s ease';
@@ -1666,6 +1670,7 @@ function bindSwipe(sw) {
         decided = true;
         dragging = true;
         suppressClick = true;
+        sw.classList.add('dragging'); // 拖动中才露出删除区，快速滚动不露边
         if (activeSwipe && activeSwipe !== sw) resetSwipe(activeSwipe);
       } else if (Math.abs(dy) > 10) {
         decided = true; // 竖向滑动：不当成横滑，交给页面滚动
@@ -1682,15 +1687,18 @@ function bindSwipe(sw) {
   });
 
   function endDrag() {
+    sw.classList.remove('dragging');
     row.style.transition = 'transform 0.25s ease';
     if (!dragging) return;
     if (cur < -SWIPE_ZONE_W / 2) {
       sw._open = true;
       cur = -SWIPE_ZONE_W;
       activeSwipe = sw;
+      sw.classList.add('open');
     } else {
       sw._open = false;
       cur = 0;
+      sw.classList.remove('open');
       if (activeSwipe === sw) activeSwipe = null;
     }
     row.style.transform = 'translateX(' + cur + 'px)';
@@ -2615,10 +2623,173 @@ function donutDetailHtml(data, rg) {
   });
 })();
 
+// ---------- 饼饼的今日来信（每天第一次打开时的小纸条） ----------
+var LETTER_KEY = 'bingji_letter_date';
+var LETTERS = [
+  '钱像鱼干，记下的不是数字，是被你认真花掉的每一天。',
+  '才不是担心你存不存得下……只是你不记的话，我会半夜替你操心。',
+  '每一笔都是脚印。慢慢走，我陪你。',
+  '记账的意义不是变有钱，是知道辛苦钱去了哪儿。',
+  '今天辛苦了。猫忙完一天，也要舔舔毛。',
+  '钱像水一样流走，账本像网一样接住。',
+  '不怕花钱，怕的是稀里糊涂地花。',
+  '你的小鱼干我都数过了，每一颗都有故事。',
+  '生活不只是算清楚，还要算得温柔。',
+  '账本很薄，日子很长，慢慢来。',
+  '少点一次外卖，我也会偷偷为你高兴。',
+  '财富是一点点攒的，像猫一点点团成一个球。',
+  '今天记下的，是三个月后的答案。',
+  '别羡慕别人的丰盛，守好自己那一小堆。',
+  '猫不问你要去哪，只是陪着；账不问你要不要开心，只是记得。',
+  '赚来的每一分钱，都值得被温柔对待。',
+  '省钱不是苦行，是给未来的自己一个拥抱。',
+  '数字是冷的，但记下的日子是暖的。',
+  '今天不用很厉害，在就已经很好。',
+  '账本里有山海，也有你的日常。',
+  '钱是潮水，记账是学会游泳。',
+  '才不是在等你记账……是今天的鱼干不够了。',
+  '最好的记账时间是昨天，其次是现在。',
+  '薄薄的账本，翻开来全是人生。',
+  '别急着回头，账本会替你记得。',
+  '快乐不在多，在刚刚好。',
+  '你把钱安排明白，钱就把命运安排明白。',
+  '猫伸了个懒腰：今天也要记一点账、少一点愁。',
+  '每一笔，都是对自己一个小承诺。',
+  '去吧，认真生活。账本我替你守着。'
+];
+function todayKey() {
+  var d = new Date();
+  return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+}
+function letterOfDay() {
+  return LETTERS[Math.floor(Date.now() / 86400000) % LETTERS.length];
+}
+function openLetter() {
+  var nickEl = document.getElementById('letterNick');
+  var body = document.getElementById('letterBody');
+  var card = document.getElementById('letterCard');
+  var mask = document.getElementById('letterMask');
+  if (!card || !mask) return;
+  nickEl.textContent = localStorage.getItem(NICK_KEY) || '记账人';
+  body.textContent = letterOfDay();
+  mask.classList.add('open');
+  card.classList.add('open');
+  card.setAttribute('aria-hidden', 'false');
+}
+function closeLetter() {
+  var card = document.getElementById('letterCard');
+  var mask = document.getElementById('letterMask');
+  if (card) { card.classList.remove('open'); card.setAttribute('aria-hidden', 'true'); }
+  if (mask) mask.classList.remove('open');
+}
+function maybeShowLetter() {
+  if (window.location.hash) return; // 测试钩子不打扰
+  if (localStorage.getItem(LETTER_KEY) === todayKey()) return;
+  localStorage.setItem(LETTER_KEY, todayKey());
+  setTimeout(openLetter, 450); // 等首屏站稳，像轻轻推门进来
+}
+(function initLetter() {
+  var mask = document.getElementById('letterMask');
+  var close = document.getElementById('btnLetterClose');
+  var pen = document.getElementById('btnLetterNick');
+  if (mask) mask.addEventListener('click', closeLetter);
+  if (close) close.addEventListener('click', function () { feedbackClick(); closeLetter(); });
+  if (pen) pen.addEventListener('click', function () {
+    var cur = localStorage.getItem(NICK_KEY) || '记账人';
+    var n = prompt('给饼饼的记账人起个称呼吧（最多 12 字）：', cur);
+    if (n !== null && n.trim()) {
+      localStorage.setItem(NICK_KEY, n.trim().slice(0, 12));
+      var nickEl = document.getElementById('letterNick');
+      if (nickEl) nickEl.textContent = n.trim().slice(0, 12);
+      showToast('好喵，以后就这么叫你～');
+    }
+  });
+})();
+
+// ---------- 图标管理：自定义底栏图标 ----------
+var TAB_ICONS_KEY = 'bingji_tab_icons';
+var TAB_ICON_DEFAULTS = { flow: '📒', chart: '📊', budget: '🎯', me: '😺', add: '＋' };
+var TAB_ICON_SLOTS = [
+  { key: 'flow', name: '流水' },
+  { key: 'chart', name: '图表' },
+  { key: 'add', name: '记一笔' },
+  { key: 'budget', name: '预算' },
+  { key: 'me', name: '我的' }
+];
+var TAB_ICON_CHOICES = ['📒','📊','','😺','','📈','','📅','','🐱','✨','🔥','','🧾','📌','🏦',''];
+var tabIconSel = 'flow';
+function tabIcons() {
+  var saved = {};
+  try { saved = JSON.parse(localStorage.getItem(TAB_ICONS_KEY) || '{}'); } catch (e) { saved = {}; }
+  var out = {};
+  Object.keys(TAB_ICON_DEFAULTS).forEach(function (k) { out[k] = saved[k] || TAB_ICON_DEFAULTS[k]; });
+  return out;
+}
+function applyTabIcons() {
+  var ic = tabIcons();
+  var map = { 'page-flow': 'flow', 'page-chart': 'chart', 'page-budget': 'budget', 'page-me': 'me' };
+  document.querySelectorAll('.tab').forEach(function (t) {
+    var k = map[t.getAttribute('data-page')];
+    var el = t.querySelector('.tab-icon');
+    if (k && el) el.textContent = ic[k];
+  });
+  var addEl = document.getElementById('tabIconAdd');
+  if (addEl) addEl.textContent = ic.add;
+}
+function renderTabIconSheet() {
+  var ic = tabIcons();
+  var list = document.getElementById('tabSlotList');
+  if (list) {
+    list.innerHTML = TAB_ICON_SLOTS.map(function (s) {
+      return '<button type="button" class="tab-slot' + (s.key === tabIconSel ? ' selected' : '') + '" data-slot="' + s.key + '">' +
+        '<span class="slot-ic">' + ic[s.key] + '</span><span class="slot-name">' + s.name + '</span></button>';
+    }).join('');
+  }
+  var grid = document.getElementById('tabIconGrid');
+  if (grid) {
+    grid.innerHTML = TAB_ICON_CHOICES.map(function (c) {
+      return '<button type="button" class="icon-pick' + (c === ic[tabIconSel] ? ' selected' : '') + '" data-ic="' + c + '">' + c + '</button>';
+    }).join('');
+  }
+}
+function openTabIconSheet() {
+  tabIconSel = 'flow';
+  renderTabIconSheet();
+  openSimple('tabIconSheet', 'tabIconMask');
+}
+(function initTabIconSheet() {
+  var mask = document.getElementById('tabIconMask');
+  var cancel = document.getElementById('btnTabIconCancel');
+  if (mask) mask.addEventListener('click', function () { closeSimple('tabIconSheet', 'tabIconMask'); });
+  if (cancel) cancel.addEventListener('click', function () { closeSimple('tabIconSheet', 'tabIconMask'); });
+  var list = document.getElementById('tabSlotList');
+  if (list) list.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.tab-slot') : null;
+    if (!b) return;
+    tabIconSel = b.getAttribute('data-slot');
+    renderTabIconSheet();
+    feedbackClick();
+  });
+  var grid = document.getElementById('tabIconGrid');
+  if (grid) grid.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.icon-pick') : null;
+    if (!b) return;
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(TAB_ICONS_KEY) || '{}'); } catch (err) { saved = {}; }
+    saved[tabIconSel] = b.getAttribute('data-ic');
+    localStorage.setItem(TAB_ICONS_KEY, JSON.stringify(saved));
+    applyTabIcons();
+    renderTabIconSheet();
+    feedbackClick();
+  });
+})();
+
 // ---------- 首次渲染 + 测试钩子 ----------
 syncAccountTab();
 applyDecor();
 renderFlow();
+applyTabIcons();
+maybeShowLetter();
 
 (function testHooks() {
   var hash = window.location.hash;
@@ -2871,10 +3042,20 @@ renderFlow();
     var first = document.querySelector('.rec-swipe');
     if (first) {
       first._open = true;
+      first.classList.add('open');
       var row = first.querySelector('.rec-row');
       if (row) row.style.transform = 'translateX(-' + SWIPE_ZONE_W + 'px)';
       activeSwipe = first;
     }
+  } else if (hash === '#letter') {
+    // 测试钩子：强制打开今日来信弹窗（截图自检用）
+    openLetter();
+  } else if (hash === '#tabicons') {
+    // 测试钩子：演示数据 + 我的页 + 图标管理面板
+    if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
+    showPage('page-me');
+    renderMe();
+    openTabIconSheet();
   } else if (hash === '#dbg') {
     // 临时调试：把布局度量写进页面，配合 --dump-dom 排查右缘裁切
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }

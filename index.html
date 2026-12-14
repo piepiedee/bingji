@@ -8,7 +8,7 @@
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="./assets/favicon.png" type="image/png">
   <!-- 版本号：每次发布新改动时手动 +1（格式：日期.当天第几版），手机端的「发现新版本」检查靠它 -->
-  <meta name="bingji-version" content="20261214.5">
+  <meta name="bingji-version" content="20261214.6">
   <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -200,6 +200,19 @@
       <div class="avatar-grid" id="avatarGrid"></div>
     </section>
 
+    <!-- 图标管理 半屏表单：自定义底栏图标 -->
+    <div class="sheet-mask" id="tabIconMask"></div>
+    <section class="sheet sheet-mini" id="tabIconSheet" aria-label="图标管理" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnTabIconCancel" type="button">关闭</button>
+        <div class="sheet-title-mini">🎨 图标管理</div>
+        <span class="sheet-head-spacer"></span>
+      </div>
+      <p class="tab-icon-hint">先点选一个位置，再挑喜欢的图标</p>
+      <div class="tab-slot-list" id="tabSlotList"></div>
+      <div class="icon-grid" id="tabIconGrid"></div>
+    </section>
+
     <!-- 分类编辑 半屏表单 -->
     <div class="sheet-mask" id="catMask"></div>
     <section class="sheet" id="catSheet" aria-label="编辑分类" aria-hidden="true">
@@ -292,9 +305,8 @@
       <button class="tab" data-page="page-chart" aria-label="图表">
         <span class="tab-icon" aria-hidden="true">📊</span>
       </button>
-      <!-- 记一笔：tab 栏中央凸起按钮（绝对定位永远居中；占位格撑出中间空位） -->
-      <span class="tab-spacer" aria-hidden="true"></span>
-      <button class="tab-add" id="fabAdd" type="button" aria-label="记一笔">＋</button>
+      <!-- 记一笔：普通 tab 宽度、居中不凸起；图标可在「我的 → 图标管理」自定义 -->
+      <button class="tab-add" id="fabAdd" type="button" aria-label="记一笔"><span class="add-circle" id="tabIconAdd">＋</span></button>
       <button class="tab" data-page="page-budget" aria-label="预算">
         <span class="tab-icon" aria-hidden="true">🎯</span>
       </button>
@@ -352,6 +364,16 @@
         </div>
       </div>
     </section>
+
+    <!-- 饼饼的今日来信：每天第一次打开时的小纸条 -->
+    <div class="letter-mask" id="letterMask"></div>
+    <div class="letter-card" id="letterCard" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="letterTitle">
+      <div class="letter-head" id="letterTitle">💌 饼饼的今日来信</div>
+      <div class="letter-to"><span id="letterNick">记账人</span><button class="letter-pen" id="btnLetterNick" type="button" aria-label="改称呼">✏️</button></div>
+      <div class="letter-body" id="letterBody"></div>
+      <div class="letter-sign">—— 饼饼</div>
+      <button class="letter-btn" id="btnLetterClose" type="button">收下啦，喵</button>
+    </div>
 
     <!-- 二次确认弹窗 -->
     <div class="confirm-mask" id="confirmMask"></div>
