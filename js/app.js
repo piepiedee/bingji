@@ -633,9 +633,16 @@ function openAvatarSheet() {
   var mask = document.getElementById('avatarMask');
   var cancel = document.getElementById('btnAvatarCancel');
   var grid = document.getElementById('avatarGrid');
-  if (mask) mask.addEventListener('click', function () { closeSimple('avatarSheet', 'avatarMask'); });
-  if (cancel) cancel.addEventListener('click', function () { closeSimple('avatarSheet', 'avatarMask'); });
-  if (grid) grid.addEventListener('click', function (e) {
+  // iOS 兜底：touchend 先执行一次，700ms 内紧随的 click 忽略，防双触发
+  var lastTouch = 0;
+  function bindTap(el, fn) {
+    if (!el) return;
+    el.addEventListener('touchend', function (e) { lastTouch = Date.now(); fn(e); });
+    el.addEventListener('click', function (e) { if (Date.now() - lastTouch < 700) return; fn(e); });
+  }
+  bindTap(mask, function () { closeSimple('avatarSheet', 'avatarMask'); });
+  bindTap(cancel, function () { closeSimple('avatarSheet', 'avatarMask'); });
+  bindTap(grid, function (e) {
     var b = e.target.closest ? e.target.closest('.avatar-opt') : null;
     if (!b) return;
     localStorage.setItem(AVATAR_KEY, b.getAttribute('data-avatar'));
@@ -2915,7 +2922,9 @@ maybeShowLetter();
         vvW: window.visualViewport ? Math.round(window.visualViewport.width) : null,
         bodyRect: (function () { var r = document.body.getBoundingClientRect(); return { left: Math.round(r.left), w: Math.round(r.width) }; })(),
         appML: cs(document.getElementById('app') || document.querySelector('.app'), 'marginLeft'),
-        bodyML: cs(document.body, 'marginLeft') + '/' + cs(document.body, 'paddingLeft')
+        bodyML: cs(document.body, 'marginLeft') + '/' + cs(document.body, 'paddingLeft'),
+        hitOpt: (function () { if (!opts[0]) return null; var r = opts[0].getBoundingClientRect(); var el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); var b = el && el.closest ? el.closest('button') : null; return el ? (el.tagName + '#' + (el.id || '') + '.' + (typeof el.className === 'string' ? el.className : '') + '=>btn:' + (b ? (b.id || b.className) : 'none')) : 'null'; })(),
+        hitCancel: (function () { var c = document.getElementById('btnAvatarCancel'); if (!c) return null; var r = c.getBoundingClientRect(); var el = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); var b = el && el.closest ? el.closest('button') : null; return el ? (el.tagName + '#' + (el.id || '') + '=>btn:' + (b ? (b.id || b.className) : 'none')) : 'null'; })()
       };
       var pre = document.createElement('pre');
       pre.id = 'avatarDiag';

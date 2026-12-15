@@ -367,18 +367,20 @@ html::-webkit-scrollbar { display: none; }
 }
 
 .sheet {
-  /* fixed 贴视口底 + 水平居中限宽 430：文档滚动时表单永远从屏幕底升起 */
+  /* fixed 贴视口底 + margin auto 水平居中限宽 430；升起动画只动 bottom、全程不带 transform：
+     iOS WebKit 对 fixed+动态 transform 的元素点击命中区域不更新（面板看得见点不着），彻底绕开 */
   position: fixed;
-  left: 50%;
-  bottom: 0;
+  left: 0;
+  right: 0;
+  margin: 0 auto;
+  bottom: -110%;
   width: 100%;
   max-width: 430px;
-  transform: translateX(-50%) translateY(105%);
   z-index: 21;
   background: var(--card);
   border-radius: 20px 20px 0 0;
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
-  transition: transform 0.3s var(--ease-out);
+  transition: bottom 0.3s var(--ease-out);
   max-height: 86%;
   overflow-y: auto;
   /* 关闭时彻底不可见不可点：防止 iOS 上滚动能看到滑出的表单 */
@@ -386,8 +388,8 @@ html::-webkit-scrollbar { display: none; }
   pointer-events: none;
 }
 
-/* 打开时显式 pointer-events:auto：iOS 上 visibility+transform 切换后命中测试偶发失灵，显式声明兜底 */
-.sheet.open { transform: translateX(-50%) translateY(0); visibility: visible; pointer-events: auto; }
+/* 打开时显式 pointer-events:auto：iOS 上 visibility 切换后命中测试偶发失灵，显式声明兜底 */
+.sheet.open { bottom: 0; visibility: visible; pointer-events: auto; }
 
 /* 记一笔：全屏表单（iPhone 上计算器永不被 Safari 工具栏裁切）；
    中部内容可滚，键盘+删除按钮固定底部始终可见 */
