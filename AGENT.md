@@ -10,8 +10,8 @@
 ## Rules
 1. Never read large data files (`data/`, exported ledger JSON/CSV) in full; at most the first 20 lines when checking structure.
 2. For project status, read `PROJECT_HANDOFF.md` first. For big JS/CSS files, use keyword search + partial reads only; never dump whole files into context.
-3. Before any code change: state in 3 sentences which file and what logic changes, then wait for user's "GO".
-4. After changes: tell the user how to verify in browser in ~30 seconds; then provide a short English commit title.
+3. Before any code change: state in 3 sentences which file and what logic changes, then start immediately — no GO wait (user directive 2026-12-15).
+4. After changes: self-check (rule 7); if clean, commit + push directly without waiting for confirmation, then give the user a ~30-second browser verification guide plus a short English commit title in the summary; stop and ask only if the self-check fails or you are unsure.
 5. Preview proactively: make sure the local server is running (use port 8123), open/force-refresh in the in-app browser.
 6. Always preview via `preview.html` (plain 390×844 content area, no phone frame).
 7. Sanity check before showing anything to the user: `node --check` on changed JS; curl to confirm the server serves the latest files (not cache/wrong dir); spot-check the change. **Also take a headless Edge screenshot and view it with view_images** — code-level checks alone are not enough.

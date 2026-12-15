@@ -23,6 +23,7 @@
 
 - 12-14 第十四批：预算设置表单重构——总预算 + 全部大类分项预算统一在一个表单改（`renderBudgetSetList`），`openBudgetSheet()` 不再收 catId 参数；预算页大类行改纯展示（删点击监听）；「⚙️ 去设置」入口
 - 12-14 第十五批：①日历点日期改只滚内层 `.pages`（scrollIntoView 在 iPhone 上把整个应用框顶起、底部留白）；②图表下钻排序按钮再点已激活者翻转方向（`donutSortDir`，▼大→小/▲小→大）；③预算页总预算未设时总额环/统计自动取已填大类预算合计（提示行 + 新 `#budgetauto` 钩子）；④外卖彩蛋改不限次（删 `CHEAT_KEY` 与「已领过喵」禁用态）
+- 12-15 第十六批（iOS 手机问题修复）：①头像弹层 iOS 点不动/取消无效——`bindTap()` touchend 先执行 + 700ms 内 click 去重，新增 `#avatar` 诊断钩子（`AVATARDIAG` 输出 hitOpt/hitCancel 命中元素）；②文档级滚动重构——`.app` 不再固定高度内滚，弹层/遮罩/底栏改 `position:fixed` 覆盖层，弹层改从底部滑入（不用 transform），iOS Safari 底部地址栏随滚动自动隐藏；③`gesturestart` preventDefault 防捏合缩放
 
 ## css/style.css（~2100 行）
 
@@ -41,6 +42,7 @@
 - 12-14 第八批（高级感打磨）：动效 token（`--ease-out`/`--ease-spring`/`--dur-fast`/`--dur-med`）、卡片阴影 `--shadow-card`（日/夜变体，rec-card/chart-card/budget-card/me-card 统一）、橙色光晕 `--glow` 统一 5 类主按钮、页面切换 `pageIn` 动画（0.22s 淡入+上滑）、tab 激活圆点 `dotIn` 弹跳、toast 弹簧缓动、全局 `:focus-visible` 焦点环（无障碍）、`.pages` 滚动条隐藏（App 感）、全局 `prefers-reduced-motion` 兜底
 
 - 12-14 第十五批：①底栏全透明（删 `--tabbar-bg` 变量与 backdrop-filter，留顶部细线）；②`.tab-icon` 27→32px + 橘光晕 drop-shadow；③表单输入/下拉统一 ≥16px（`.sheet-row input/select`、`.bs-input`、`.tab-icon-input`）防 iOS 聚焦自动放大；④`* { touch-action: manipulation }` 全禁双击缩放
+- 12-15 第十六批：①底栏顶部细线删除（全透明无边界）；②文档级滚动配套——`.app` 高度改 auto、覆盖层 fixed、弹层底部滑入动画
 
 ## index.html（~360 行）
 
@@ -57,6 +59,7 @@
 - 12-14 第十四批：版本号 bump 至 `20261214.10`
 
 - 12-14 第十五批：版本号 bump 至 `20261214.11`
+- 12-15 第十六批：viewport 加 `maximum-scale=1.0, user-scalable=no` 防双击缩放；版本号 bump 至 `20261215.2`
 
 ## AGENT.md（项目规则）
 
