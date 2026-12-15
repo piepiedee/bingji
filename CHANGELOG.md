@@ -24,6 +24,7 @@
 - 12-14 第十四批：预算设置表单重构——总预算 + 全部大类分项预算统一在一个表单改（`renderBudgetSetList`），`openBudgetSheet()` 不再收 catId 参数；预算页大类行改纯展示（删点击监听）；「⚙️ 去设置」入口
 - 12-14 第十五批：①日历点日期改只滚内层 `.pages`（scrollIntoView 在 iPhone 上把整个应用框顶起、底部留白）；②图表下钻排序按钮再点已激活者翻转方向（`donutSortDir`，▼大→小/▲小→大）；③预算页总预算未设时总额环/统计自动取已填大类预算合计（提示行 + 新 `#budgetauto` 钩子）；④外卖彩蛋改不限次（删 `CHEAT_KEY` 与「已领过喵」禁用态）
 - 12-15 第十六批（iOS 手机问题修复）：①头像弹层 iOS 点不动/取消无效——`bindTap()` touchend 先执行 + 700ms 内 click 去重，新增 `#avatar` 诊断钩子（`AVATARDIAG` 输出 hitOpt/hitCancel 命中元素）；②文档级滚动重构——`.app` 不再固定高度内滚，弹层/遮罩/底栏改 `position:fixed` 覆盖层，弹层改从底部滑入（不用 transform），iOS Safari 底部地址栏随滚动自动隐藏；③`gesturestart` preventDefault 防捏合缩放
+- 12-15 热修 `20261215.3`：头像弹层线上仍点不动——真因是 `initAvatarSheet` 的 IIFE 结尾漏了 `()`（写成 `});`），函数定义了但从未执行，监听器一个都没绑上；补上调用后真实点击全链路验证通过（选头像/取消/遮罩三路径 + 零报错）
 
 ## css/style.css（~2100 行）
 
@@ -60,6 +61,7 @@
 
 - 12-14 第十五批：版本号 bump 至 `20261214.11`
 - 12-15 第十六批：viewport 加 `maximum-scale=1.0, user-scalable=no` 防双击缩放；版本号 bump 至 `20261215.2`
+- 12-15 热修：版本号 bump 至 `20261215.3`（头像弹层 IIFE 漏调用修复）
 
 ## AGENT.md（项目规则）
 

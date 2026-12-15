@@ -650,7 +650,7 @@ function openAvatarSheet() {
     renderMe();
     feedbackClick();
   });
-});
+})();
 
 // ---------- 小弹窗通用开关 ----------
 function openSimple(sheetId, maskId) {
