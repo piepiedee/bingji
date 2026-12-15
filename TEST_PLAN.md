@@ -80,6 +80,8 @@
 
 ### 定时执行（用户想要时再设，不要自作主张设）
 
+> 📌 已设一次性任务 `aut_279c04f61001lpObuV80t5ppWU`（2026-12-16 01:49 SGT 触发）：全面跑一轮 §1 全部模块，跑完更新本文件 §5 进度表并输出 `tests/reports/round1_summary.md`。
+
 - 用 automation cron（如 `0 3 * * *` 凌晨 3 点）：shell 跑 `node tests/sweep.js` → prompt 让 AI 会话读报告分诊 → **只在发现真问题时通知用户**
 - 注意：定时任务在新会话跑，prompt 必须写明「读 D:\d_other\bingji\TEST_PLAN.md 并按其执行」
 
