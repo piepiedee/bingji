@@ -22,6 +22,13 @@
 8. Any command that may trigger a system popup/auth/login (git first login, GitHub auth, firewall, UAC): tell the user beforehand what window will appear, what it means, and what to click.
 9. After each feature/milestone: update `PROJECT_HANDOFF.md` (current status, key decisions, 💡 suggestions section); remind the user to commit.
 
+## Verification Protocol (added 2026-12-15, after the avatar-sheet hotfix)
+- **Verify behavior, not structure.** Every fix must be confirmed by real interaction producing the expected state change (click → assert DOM/localStorage actually changed). Hit-tests, computed styles, and "element exists" diagnostics are supplementary only — they gave false confidence when the avatar sheet's listeners were never bound.
+- **"Exists" ≠ "executed".** grep / file-size / version-meta checks prove code is *present*, not that it *runs*. For "feature completely dead" bugs, check execution first: is the IIFE actually invoked (`})();`, not `});`)? Are listeners bound? Any load-time errors? A one-character typo killed a whole feature while every static check passed.
+- **When browser results contradict server checks, suspect the test harness (cache) first**: retest on a fresh port (fresh origin = guaranteed no cache) before changing code.
+- **Believe user bug reports.** Reproduce with real interaction before claiming a fix; the user tested the live site and was right while our diagnostics said "fine".
+- **Behavioral regression hooks** (assert state changes, not just layout): `#smoke`, `#avatartap`. Run via `--dump-dom` and grep the result marker (`SMOKE` / `AVATARTAP`).
+
 ## Project-Specific
 10. **GitHub Pages**: all asset references relative (`./css/style.css`), never absolute (`/css/...`). After path changes, test once under a simulated subpath.
 11. **Data safety**: any ledger schema change requires migration logic (auto-upgrade old data) + record the schema version in `PROJECT_HANDOFF.md`.
@@ -43,4 +50,4 @@
 18. **User command `handoff`**: when the user sends "handoff", do a full handoff refresh immediately — update `PROJECT_HANDOFF.md` (status, decisions, pending), trim stale/done content, sync `CHANGELOG.md`, commit.
 
 ## Test Hooks (single source; handoff does not repeat)
-19. Defined in `testHooks` at the end of js/app.js: `#add` add entry / `#demo` demo mode / `#cat` category manager / `#me`, `#account` tabs / `#light`, `#dark` force theme / `#chart`, `#chartdemo`, `#chartdetail`, `#chart6m`, `#chartyear` charts / `#budget`, `#budgetcatsheet`, `#budgetpage`, `#budgetauto` (cat budgets only, no total), `#budgetwarn` budget / `#backup`, `#about` dialogs / `#flowbudget`, `#flowbot` flow page / `#tabacc` account tabbar / `#asset` asset overview / `#letter` today's letter modal / `#tabicons` tab-icon manager sheet / `#shop`, `#shopstar` shop / `#sound` sound / `#egg` easter-egg review / `#pull` pull-to-refresh / `#smoke` smoke test (writes result to `#smokeResult` DOM, check via `--dump-dom`) / `#measure` layout measurement.
+19. Defined in `testHooks` at the end of js/app.js: `#add` add entry / `#demo` demo mode / `#cat` category manager / `#me`, `#account` tabs / `#avatar` sheet stacking diagnostics / `#avatartap` behavioral avatar-sheet test (open→pick→cancel, asserts state changes, restores data) / `#light`, `#dark` force theme / `#chart`, `#chartdemo`, `#chartdetail`, `#chart6m`, `#chartyear` charts / `#budget`, `#budgetcatsheet`, `#budgetpage`, `#budgetauto` (cat budgets only, no total), `#budgetwarn` budget / `#backup`, `#about` dialogs / `#flowbudget`, `#flowbot` flow page / `#tabacc` account tabbar / `#asset` asset overview / `#letter` today's letter modal / `#tabicons` tab-icon manager sheet / `#shop`, `#shopstar` shop / `#sound` sound / `#egg` easter-egg review / `#pull` pull-to-refresh / `#smoke` smoke test (writes result to `#smokeResult` DOM, check via `--dump-dom`) / `#measure` layout measurement.

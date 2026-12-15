@@ -2932,6 +2932,46 @@ maybeShowLetter();
       pre.textContent = 'AVATARDIAG:' + JSON.stringify(out);
       document.body.appendChild(pre);
     }, 350);
+  } else if (hash === '#avatartap') {
+    // 行为回归测试：真实点击头像弹层全链路（打开→选头像→取消），断言状态变化
+    // 2026-12-15 教训：IIFE 漏了 () 从未执行、监听器没绑上，命中测试诊断抓不到，只有真实点击能抓到
+    try {
+      var origAvatar = localStorage.getItem(AVATAR_KEY);
+      showPage('page-me');
+      renderMe();
+      var results = {};
+      document.getElementById('btnAvatarPick').click();
+      results.openOk = document.getElementById('avatarSheet').classList.contains('open');
+      var cur = avatarIcon();
+      var target = null;
+      var allOpts = document.querySelectorAll('#avatarGrid .avatar-opt');
+      for (var i = 0; i < allOpts.length; i++) {
+        if (allOpts[i].getAttribute('data-avatar') !== cur) { target = allOpts[i]; break; }
+      }
+      if (!target) throw new Error('no alternative option');
+      target.click();
+      results.pickOk = localStorage.getItem(AVATAR_KEY) === target.getAttribute('data-avatar');
+      results.closeOk = !document.getElementById('avatarSheet').classList.contains('open');
+      document.getElementById('btnAvatarPick').click();
+      document.getElementById('btnAvatarCancel').click();
+      results.cancelOk = !document.getElementById('avatarSheet').classList.contains('open')
+        && localStorage.getItem(AVATAR_KEY) === target.getAttribute('data-avatar');
+      // 恢复现场，测试不污染真实数据
+      if (origAvatar === null) localStorage.removeItem(AVATAR_KEY); else localStorage.setItem(AVATAR_KEY, origAvatar);
+      closeSimple('avatarSheet', 'avatarMask');
+      renderMe();
+      results.restoreOk = localStorage.getItem(AVATAR_KEY) === origAvatar;
+      var allPass = results.openOk && results.pickOk && results.closeOk && results.cancelOk && results.restoreOk;
+      var div = document.createElement('div');
+      div.id = 'avatartapResult';
+      div.textContent = 'AVATARTAP ' + (allPass ? 'ALL PASS' : 'FAIL') + ' ' + JSON.stringify(results);
+      document.body.appendChild(div);
+    } catch (err) {
+      var div2 = document.createElement('div');
+      div2.id = 'avatartapResult';
+      div2.textContent = 'AVATARTAP ERROR ' + err.message;
+      document.body.appendChild(div2);
+    }
   } else if (hash === '#light' || hash === '#dark') {
     localStorage.setItem(THEME_KEY, hash.slice(1));
     applyTheme();

@@ -11,9 +11,9 @@
 
 ## Current Status
 
-- **M6 LAUNCHED** (2026-12-13). Batches 1–16 + hotfix pushed; live version `20261215.3`.
+- **M6 LAUNCHED** (2026-12-13). Batches 1–16 + hotfix pushed; live version `20261215.4`.
 - **Batch 16 DONE** (2026-12-15), 4 phone issues fixed: ① tabbar top border removed (fully transparent); ② double-tap zoom dead (viewport `maximum-scale=1.0, user-scalable=no` + `gesturestart` preventDefault); ③ document-level scrolling refactor — `.app` no longer fixed-height inner scroller, sheets/masks/tabbar are `position:fixed` overlays and sheets slide via `bottom` (no transform), so iOS Safari auto-hides its bottom bar on scroll; ④ avatar sheet — see hotfix below.
-- **Hotfix `20261215.3`** (2026-12-15): avatar sheet was STILL broken on live (options/cancel dead) — root cause: the `initAvatarSheet` IIFE ended with `});` instead of `})();`, so it was defined but never invoked and no listeners were bound. Restored the call; verified with REAL clicks (pick option → avatar switches + sheet closes; cancel → closes; mask → closes; zero console errors). Lesson: hit-test/diag hooks proved nothing — only real behavioral clicks catch this.
+- **Hotfix `20261215.3`** (2026-12-15): avatar sheet was STILL broken on live (options/cancel dead) — root cause: the `initAvatarSheet` IIFE ended with `});` instead of `})();`, so it was defined but never invoked and no listeners were bound. Restored the call; verified with REAL clicks (pick option → avatar switches + sheet closes; cancel → closes; mask → closes; zero console errors). Lesson: hit-test/diag hooks proved nothing — only real behavioral clicks catch this. Durable follow-ups: new **Verification Protocol** section in AGENT.md + `#avatartap` behavioral regression hook (auto-catches this bug class via `--dump-dom`).
 - **⚠️ Release ritual**: every deploy must bump the `bingji-version` meta (date.N) or phones won't auto-update.
 - **Preview**: port **8123** (`python -m http.server 8123`); curl first to confirm served content is really Bingji. Screenshot method + test hooks: AGENT.md § Rules / § Test Hooks.
 - **Testing gotcha**: headless Edge reuses `--user-data-dir` state across runs — demo-mode hooks pollute later `#smoke` runs (false renderOk=false). Use a FRESH profile dir per run; `.tmp_profile*/`, `.tmp_p/` are gitignored.
