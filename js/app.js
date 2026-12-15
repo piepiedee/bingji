@@ -1,5 +1,21 @@
 // 饼饼记 · 主脚本（M2.5 + M3：分类自定义 + 流水列表 + 演示数据）
 
+// iOS 双指捏合缩放拦截：Safari 私有 gesture 事件，preventDefault 后 pinch 不再放大页面
+// （双击缩放靠 CSS touch-action:manipulation，这里补上捏合，双保险）
+document.addEventListener('gesturestart', function (e) { e.preventDefault(); });
+document.addEventListener('gesturechange', function (e) { e.preventDefault(); });
+
+// 吸顶 topbar 实测高度写入 --topbar-h：「我的」页资料卡 sticky 钉在它正下方，不被顶栏盖住
+(function syncTopbarH() {
+  var sync = function () {
+    var tb = document.querySelector('.topbar');
+    if (tb) document.documentElement.style.setProperty('--topbar-h', tb.offsetHeight + 'px');
+  };
+  sync();
+  window.addEventListener('resize', sync);
+  window.addEventListener('orientationchange', sync);
+})();
+
 // ---------- 账本数据结构 v2 ----------
 // localStorage key:
 //   bingji_ledger      用户真实账本
@@ -492,6 +508,8 @@ function showPage(pageId) {
   if (pageId === 'page-me') renderMe();
   if (pageId === 'page-budget') renderBudget();
   if (pageId === 'page-account') renderAccount();
+  // 文档滚动：切页回到顶部，否则新页会停在上一个页签的滚动位置（短页直接悬空）
+  window.scrollTo(0, 0);
   // 「记一笔」已内置 tabbar 凸起按钮，任何页面都可见，无需隐藏逻辑
 }
 
@@ -1091,21 +1109,23 @@ function pullDoRefresh() {
   setTimeout(check, 2000);
 })();
 (function initPullRefresh() {
-  var pages = document.querySelector('.pages');
   var flow = document.getElementById('page-flow');
   var ind = document.getElementById('pullRefresh');
-  if (!pages || !flow || !ind) return;
-  pages.addEventListener('touchstart', function (e) {
+  if (!flow || !ind) return;
+  // 文档滚动：监听挂在 document 上，顶栏判定用 window.scrollY
+  document.addEventListener('touchstart', function (e) {
     if (!flow.classList.contains('active')) return;
-    if (pages.scrollTop > 0) return;
+    if (window.scrollY > 0) return;
+    // 浮层开着时不触发下拉刷新：否则隔着遮罩下拉会把刷新指示器拽出来
+    if (document.querySelector('.sheet.open, .sheet-mask.open, .confirm-mask.open, .letter-mask.open')) return;
     pullState.startY = e.touches[0].clientY;
     pullState.dist = 0;
     pullState.active = true;
   }, { passive: true });
-  pages.addEventListener('touchmove', function (e) {
+  document.addEventListener('touchmove', function (e) {
     if (!pullState.active) return;
     var dy = e.touches[0].clientY - pullState.startY;
-    if (dy <= 0 || pages.scrollTop > 0) { pullReset(); pullState.active = false; return; }
+    if (dy <= 0 || window.scrollY > 0) { pullReset(); pullState.active = false; return; }
     pullState.dist = Math.min(dy * 0.5, 90);
     ind.style.height = pullState.dist + 'px';
     var ready = pullState.dist >= 60;
@@ -1113,7 +1133,7 @@ function pullDoRefresh() {
     var t = ind.querySelector('.pull-text');
     if (t) t.textContent = ready ? '松开刷新 🐾' : '下拉刷新';
   }, { passive: true });
-  pages.addEventListener('touchend', function () {
+  document.addEventListener('touchend', function () {
     if (!pullState.active) return;
     pullState.active = false;
     if (pullState.dist >= 60) pullDoRefresh();
@@ -1514,13 +1534,11 @@ function renderFlowCal(data, now, monthPrefix) {
       cell.classList.add('sel');
       var target = document.getElementById('day-' + ds);
       if (target) {
-        // 只滚内层内容区 .pages：scrollIntoView 会连外层应用框一起滚，
-        // 在 iPhone 上把整个框架顶上去、底部留白
-        var pages = document.querySelector('.pages');
-        if (pages) {
-          var top = target.getBoundingClientRect().top - pages.getBoundingClientRect().top + pages.scrollTop - 8;
-          pages.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
-        }
+        // 文档滚动：滚窗口即可；减去吸顶 topbar 高度，目标日不被顶栏盖住
+        var tb = document.querySelector('.topbar');
+        var offset = (tb ? tb.getBoundingClientRect().height : 0) + 8;
+        var top = target.getBoundingClientRect().top + window.scrollY - offset;
+        window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
       } else {
         showToast('这天还没有账目喵 🐾');
       }
@@ -2860,6 +2878,51 @@ maybeShowLetter();
     renderCatMgmt();
   } else if (hash === '#me') {
     showPage('page-me');
+  } else if (hash === '#avatar') {
+    // 测试钩子：打开头像选择面板，并把层叠/可点性诊断写进 DOM 供 --dump-dom 核查
+    showPage('page-me');
+    renderMe();
+    openAvatarSheet();
+    setTimeout(function () {
+      var sheet = document.getElementById('avatarSheet');
+      var mask = document.getElementById('avatarMask');
+      var grid = document.getElementById('avatarGrid');
+      var opts = grid ? grid.querySelectorAll('.avatar-opt') : [];
+      function cs(el, p) { return el ? getComputedStyle(el)[p] : 'n/a'; }
+      var sr = sheet ? sheet.getBoundingClientRect() : null;
+      var out = {
+        sheetOpen: sheet ? sheet.classList.contains('open') : false,
+        maskOpen: mask ? mask.classList.contains('open') : false,
+        optCount: opts.length,
+        sheetVis: cs(sheet, 'visibility'),
+        sheetPE: cs(sheet, 'pointerEvents'),
+        sheetZ: cs(sheet, 'zIndex'),
+        sheetTransform: cs(sheet, 'transform'),
+        maskPE: cs(mask, 'pointerEvents'),
+        maskZ: cs(mask, 'zIndex'),
+        sheetRect: sr ? { left: Math.round(sr.left), top: Math.round(sr.top), w: Math.round(sr.width), bottom: Math.round(sr.bottom), h: Math.round(sr.height) } : null,
+        innerH: window.innerHeight,
+        pos: cs(sheet, 'position'),
+        cssLeft: cs(sheet, 'left'),
+        cssWidth: cs(sheet, 'width'),
+        ml: cs(sheet, 'marginLeft'),
+        parent: sheet.parentElement ? (sheet.parentElement.id || sheet.parentElement.className) : null,
+        parentRect: (function () { var p = sheet.parentElement; if (!p) return null; var r = p.getBoundingClientRect(); return { left: Math.round(r.left), w: Math.round(r.width) }; })(),
+        offsetParent: sheet.offsetParent ? (sheet.offsetParent.id || sheet.offsetParent.tagName) : null,
+        anim: cs(sheet, 'animationName') + '/' + cs(sheet.parentElement, 'animationName'),
+        innerW: window.innerWidth,
+        clientW: document.documentElement.clientWidth,
+        vvW: window.visualViewport ? Math.round(window.visualViewport.width) : null,
+        bodyRect: (function () { var r = document.body.getBoundingClientRect(); return { left: Math.round(r.left), w: Math.round(r.width) }; })(),
+        appML: cs(document.getElementById('app') || document.querySelector('.app'), 'marginLeft'),
+        bodyML: cs(document.body, 'marginLeft') + '/' + cs(document.body, 'paddingLeft')
+      };
+      var pre = document.createElement('pre');
+      pre.id = 'avatarDiag';
+      pre.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99;background:#fff;color:#000;font-size:11px;margin:0;padding:4px;white-space:pre-wrap;word-break:break-all;';
+      pre.textContent = 'AVATARDIAG:' + JSON.stringify(out);
+      document.body.appendChild(pre);
+    }, 350);
   } else if (hash === '#light' || hash === '#dark') {
     localStorage.setItem(THEME_KEY, hash.slice(1));
     applyTheme();
@@ -3056,13 +3119,27 @@ maybeShowLetter();
     showPage('page-me');
     renderMe();
   } else if (hash === '#flowbot') {
-    // 测试钩子：演示数据 + 流水页滚动到底部，验证最后一笔账不被 tabbar/FAB 压住
+    // 测试钩子：演示数据 + 流水页；把底部留白度量写进 fixed 小窗
+    // （headless 截图滚到底部会拍到未合成帧，改用数字验证：最后一笔底边 vs 文档高/tabbar 高）
     if (!demoOn()) { localStorage.setItem(DEMO_KEY, '1'); syncDemoUI(); }
     showPage('page-flow');
     renderFlow();
     setTimeout(function () {
-      var p = document.querySelector('.pages');
-      if (p) p.scrollTop = p.scrollHeight;
+      var rows = document.querySelectorAll('#page-flow .rec-row');
+      var last = rows.length ? rows[rows.length - 1].getBoundingClientRect() : null;
+      var tb = document.querySelector('.tabbar').getBoundingClientRect();
+      var m = {
+        docH: document.documentElement.scrollHeight,
+        innerH: window.innerHeight,
+        rowCount: rows.length,
+        lastRecBottomDoc: last ? Math.round(last.bottom + window.scrollY) : null,
+        tabbarTop: Math.round(tb.top),
+        tabbarH: Math.round(tb.height)
+      };
+      var pre = document.createElement('pre');
+      pre.style.cssText = 'position:fixed;top:0;left:0;z-index:99;background:#fff;color:#000;font-size:11px;margin:0;padding:4px;white-space:pre-wrap;word-break:break-all;right:0;';
+      pre.textContent = 'FLOWDIAG:' + JSON.stringify(m);
+      document.body.appendChild(pre);
     }, 300);
   } else if (hash === '#confirm') {
     // 测试钩子：演示数据 + 流水页 + 弹出删除二次确认弹窗

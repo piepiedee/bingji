@@ -61,28 +61,34 @@ body {
   color: var(--ink);
   -webkit-font-smoothing: antialiased;
   transition: background-color 0.25s ease, color 0.25s ease;
-  /* 禁用双击缩放（iOS Safari 忽略 user-scalable=no，touch-action:manipulation 才有效）；
-     .rec-row 自己的 pan-y 不受影响，左滑手势照常 */
+  /* 禁用双击缩放（iOS Safari 忽略 user-scalable=no，touch-action:manipulation 才有效） */
   touch-action: manipulation;
 }
-/* 双击缩放禁令加强版：所有元素都禁双击放大（.rec-row 自己的 pan-y 优先级更高，左滑手势照常） */
+/* 双击缩放禁令加强版：所有元素都禁双击放大；左滑删除靠 pointer 事件 + 无横向可滚区域，不受影响 */
 * { touch-action: manipulation; }
+/* 文档滚动接管后隐藏窗口滚动条（审计 R10）：手机 App 观感，桌面预览也更干净 */
+html { scrollbar-width: none; }
+html::-webkit-scrollbar { display: none; }
 
 .app {
   max-width: 430px;
   margin: 0 auto;
-  height: 100vh;
-  height: 100dvh;
+  /* 文档流滚动（iOS Safari 收地址栏的前提）：.app 随内容长高，不再自己当滚动容器 */
+  min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   position: relative;
   background: var(--bg);
-  /* 裁切一切越界内容：关闭状态的半屏表单（translateY 105%）绝不可被滚出来 */
-  overflow: hidden;
 }
 
 /* ---------- 顶部 ---------- */
 .topbar {
+  /* 吸顶：文档滚动时主题钮/翻历始终够得着；不透明底防止内容透过来 */
+  position: sticky;
+  top: 0;
+  z-index: 15;
+  background: var(--bg);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -174,14 +180,10 @@ body {
 
 /* ---------- 内容区 ---------- */
 .pages {
-  flex: 1;
-  overflow-y: auto;
-  /* 底部留白盖住 tabbar(约62px) + 一点余量，+ 号已内置 tabbar 不再额外占高 */
-  padding: 4px 16px 96px;
-  /* 隐藏滚动条（审计 R10）：手机 App 从不显示滚动条，桌面预览也更干净 */
-  scrollbar-width: none;
+  /* 不再是滚动容器：整页由文档滚动（iOS Safari 收地址栏的前提） */
+  /* 底部留白盖住 tabbar：桌面约76px，iPhone 加安全区约110px，留 116px 才不压最后一笔 */
+  padding: 4px 16px 116px;
 }
-.pages::-webkit-scrollbar { display: none; }
 
 .page { display: none; }
 /* 切页动画（审计 R6）：内容「落定」而非瞬间弹出，这是对操作的回应，不是装饰 */
@@ -268,14 +270,16 @@ body {
 
 /* ---------- 底部导航 ---------- */
 .tabbar {
-  position: absolute;
-  left: 0;
-  right: 0;
+  /* fixed 贴视口底：文档滚动时导航始终在；水平居中限宽 430 与 .app 对齐 */
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
   bottom: 0;
+  width: 100%;
+  max-width: 430px;
   display: flex;
-  /* 全透明导航：不要底色不要模糊，只留图标（发光）和顶部细线 */
+  /* 全透明导航：不要底色不要模糊，只留图标（发光） */
   background: transparent;
-  border-top: 1px solid var(--line);
   padding: 8px 0 calc(8px + env(safe-area-inset-bottom));
   /* 必须高于 .rec-row 的 z-index:1，否则滚动时账目行会盖住导航栏 */
   z-index: 10;
@@ -324,7 +328,7 @@ body {
 
 /* ---------- 轻提示 ---------- */
 .toast {
-  position: absolute;
+  position: fixed;
   left: 50%;
   bottom: 110px;
   transform: translateX(-50%) translateY(8px);
@@ -348,7 +352,7 @@ body {
 
 /* ---------- 记一笔 半屏表单 ---------- */
 .sheet-mask {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgba(58, 58, 64, 0.4);
   opacity: 0;
@@ -363,31 +367,38 @@ body {
 }
 
 .sheet {
-  position: absolute;
-  left: 0;
-  right: 0;
+  /* fixed 贴视口底 + 水平居中限宽 430：文档滚动时表单永远从屏幕底升起 */
+  position: fixed;
+  left: 50%;
   bottom: 0;
+  width: 100%;
+  max-width: 430px;
+  transform: translateX(-50%) translateY(105%);
   z-index: 21;
   background: var(--card);
   border-radius: 20px 20px 0 0;
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
-  transform: translateY(105%);
   transition: transform 0.3s var(--ease-out);
   max-height: 86%;
   overflow-y: auto;
   /* 关闭时彻底不可见不可点：防止 iOS 上滚动能看到滑出的表单 */
   visibility: hidden;
+  pointer-events: none;
 }
 
-.sheet.open { transform: translateY(0); visibility: visible; }
+/* 打开时显式 pointer-events:auto：iOS 上 visibility+transform 切换后命中测试偶发失灵，显式声明兜底 */
+.sheet.open { transform: translateX(-50%) translateY(0); visibility: visible; pointer-events: auto; }
 
 /* 记一笔：全屏表单（iPhone 上计算器永不被 Safari 工具栏裁切）；
    中部内容可滚，键盘+删除按钮固定底部始终可见 */
 #sheet {
   display: flex;
   flex-direction: column;
-  height: 100%;
-  max-height: 100%;
+  /* dvh：跟随 Safari 工具栏收放的实时视口高，键盘/工具栏都不裁切计算器 */
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
   border-radius: 0;
   padding: calc(10px + env(safe-area-inset-top)) 16px calc(12px + env(safe-area-inset-bottom));
   overflow: hidden;
@@ -397,8 +408,10 @@ body {
 
 /* 分类编辑：同样全屏 + 内部滚动 */
 #catSheet {
-  height: 100%;
-  max-height: 100%;
+  height: 100vh;
+  height: 100dvh;
+  max-height: 100vh;
+  max-height: 100dvh;
   border-radius: 0;
   padding-top: calc(14px + env(safe-area-inset-top));
 }
@@ -809,7 +822,6 @@ body {
   font-family: inherit;
   text-align: left;
   transition: transform 0.25s ease;
-  touch-action: pan-y;
 }
 
 .rec-row:active { background: var(--bg); }
@@ -1596,9 +1608,9 @@ body {
   padding: 18px 16px;
   margin-bottom: 12px;
   box-shadow: var(--shadow-card);
-  /* 资料卡钉在页顶，列表滚动时不消失 */
+  /* 资料卡钉在吸顶 topbar 正下方，列表滚动时不消失（--topbar-h 由 JS 实测写入） */
   position: sticky;
-  top: 0;
+  top: var(--topbar-h, 0px);
   z-index: 5;
 }
 
@@ -1830,8 +1842,9 @@ body {
 
 /* ---------- 记账即时反馈：小鱼干飞起来 ---------- */
 .fish-fly {
-  position: absolute;
-  right: 28px;
+  /* fixed 贴视口：文档滚动时飘鱼仍出现在屏幕右下；right 用 max() 对齐 430 宽列的右缘 */
+  position: fixed;
+  right: max(28px, calc(50% - 187px));
   bottom: 150px;
   font-size: 20px;
   font-weight: 700;
@@ -1853,7 +1866,7 @@ body {
 
 /* ---------- 二次确认弹窗 ---------- */
 .confirm-mask {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgba(31, 26, 19, 0.45);
   opacity: 0;
@@ -1865,7 +1878,7 @@ body {
 .confirm-mask.open { opacity: 1; pointer-events: auto; }
 
 .confirm-dialog {
-  position: absolute;
+  position: fixed;
   left: 50%;
   top: 42%;
   transform: translate(-50%, -50%) scale(0.92);
@@ -1927,7 +1940,7 @@ body {
 
 /* ---------- 饼饼的今日来信（每天第一次打开的小纸条） ---------- */
 .letter-mask {
-  position: absolute;
+  position: fixed;
   inset: 0;
   background: rgba(31, 26, 19, 0.5);
   z-index: 30;
@@ -1939,7 +1952,7 @@ body {
 .letter-mask.open { opacity: 1; pointer-events: auto; }
 
 .letter-card {
-  position: absolute;
+  position: fixed;
   left: 50%;
   top: 46%;
   width: 300px;
