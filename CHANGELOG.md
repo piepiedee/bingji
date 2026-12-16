@@ -77,6 +77,10 @@
 - 12-14 第十五批：测试钩子清单补 `#budgetauto`（只设大类预算、不设总预算）
 - 12-15 热修后续：新增「Verification Protocol」节（验证行为而非结构／「存在≠执行」／浏览器结果矛盾先疑缓存／相信用户报告／行为回归钩子清单）；钩子清单补 `#avatar` 与 `#avatartap`
 
+## tests/ & tools/（测试与转换脚本）
+
+- 12-16：新建 `tests/sweep.js`（零依赖 CDP 扫测器：全新 profile、Google Fonts 拦截、page target 过滤、行为探针、不变量断言、弹层递归扫测）与 `tests/diag.js`（快速诊断）；新建 `tools/csv2bingji.js`（随手记 CSV → 饼饼记备份 JSON 转换器，UTF-8 BOM、两级分类映射、转账关联Id 配对、外币保留）。第一轮全量扫测 0 bug，报告 `tests/reports/round1_summary.md`。
+
 ## PROJECT_HANDOFF.md（交接文档）
 
 - 12-12：初始化 → UI 待拍板 → 改名饼饼记
@@ -87,3 +91,4 @@
 - 12-14：M6 上线后刷新——状态改为「已上线 + 批次 1–6 完成」、补 tab 栏/全屏表单决策、补 `bingji_nick`/`bingji_avatar` 字段
 - 12-14：handoff 刷新——批次 7–15 明细移入本文件，正文只留当前状态 + 待办 + 常驻决策；tab 栏决策更新为透明底栏 + 32px 发光图标
 - 12-14：handoff 刷新——批次 15 上线确认（live `20261214.11`），旧待拍板问题全部结清；新增第十六批 4 个手机实测问题（头像面板点不动/取消无效、底栏顶部细线要删、双击缩放仍现、Safari 底部地址栏不随滚动隐藏）及排查线索
+- 12-16：测试轮收尾刷新——第一轮全量扫测完成（0 bug / 7 探针全过 / 弹层 10/13），测试基建与 CSV 转换器入库；当前状态改为「导入三件套待实施」；Data Schema 补 transfer/currency 计划字段

@@ -12,13 +12,14 @@
 ## Current Status
 
 - **M6 LAUNCHED** (2026-12-13). Batches 1–16 + hotfix pushed; live version `20261215.4`.
-- **Batch 16 DONE** (2026-12-15), 4 phone issues fixed: ① tabbar top border removed (fully transparent); ② double-tap zoom dead (viewport `maximum-scale=1.0, user-scalable=no` + `gesturestart` preventDefault); ③ document-level scrolling refactor — `.app` no longer fixed-height inner scroller, sheets/masks/tabbar are `position:fixed` overlays and sheets slide via `bottom` (no transform), so iOS Safari auto-hides its bottom bar on scroll; ④ avatar sheet — see hotfix below.
-- **Hotfix `20261215.3`** (2026-12-15): avatar sheet was STILL broken on live (options/cancel dead) — root cause: the `initAvatarSheet` IIFE ended with `});` instead of `})();`, so it was defined but never invoked and no listeners were bound. Restored the call; verified with REAL clicks (pick option → avatar switches + sheet closes; cancel → closes; mask → closes; zero console errors). Lesson: hit-test/diag hooks proved nothing — only real behavioral clicks catch this. Durable follow-ups: new **Verification Protocol** section in AGENT.md + `#avatartap` behavioral regression hook (auto-catches this bug class via `--dump-dom`).
+- **Test Round 1 DONE** (2026-12-16): full sweep (538+304 steps, 2 passes: with/without accounts) — **0 real bugs**, 7/7 behavior probes passed. Report: `tests/reports/round1_summary.md`. Overlays 10/13 covered; shopSheet/accPickSheet/letter need hook-based entry next round (see summary §覆盖情况).
+- **Test infra committed**: `tests/sweep.js` (zero-dep CDP sweeper: fresh profile, font-block, target filter, probes, invariants), `tests/diag.js`. Reports: only `*.md` in git; shots/JSON/logs + `csv_*.md` (real-ledger names) are gitignored.
+- **Real-ledger import PREP DONE, app work NOT started**: `tools/csv2bingji.js` converts the 随手记 CSV (UTF-8 BOM) → clean backup JSON: 13,603 records (11,489 expense + 763 income + 1,351 transfer), 78 categories, 44 accounts, 0 skipped. Output `饼饼记备份_20261216.json` is gitignored; user imports manually via「导入备份」. **Pending app changes**: ① `transfer` record type (fromAccountId/toAccountId); ② record-level `currency`; ③ `renderFlow` incremental rendering (~90 days + 加载更多) — 15k records will lag if fully rendered.
 - **⚠️ Release ritual**: every deploy must bump the `bingji-version` meta (date.N) or phones won't auto-update.
 - **Preview**: port **8123** (`python -m http.server 8123`); curl first to confirm served content is really Bingji. Screenshot method + test hooks: AGENT.md § Rules / § Test Hooks.
 - **Testing gotcha**: headless Edge reuses `--user-data-dir` state across runs — demo-mode hooks pollute later `#smoke` runs (false renderOk=false). Use a FRESH profile dir per run; `.tmp_profile*/`, `.tmp_p/` are gitignored.
 - **Note**: `openBudgetSheet()` takes no catId argument (unified settings form); `#budgetcatsheet` hook still runs, argument ignored.
-- **Next**: wait for user's phone feedback on Batch 16 (esp. Safari toolbar hiding + sheet taps); then Phase-2 candidates below.
+- **Next**: ① import three-piece (transfer type / currency / incremental render) + verify with the converted backup JSON; ② sweep.js: log SKIPPED steps + multi-entry hooks (#shop/#letter/#tabicons) to close the 3 overlay gaps; ③ big-data perf pass after import.
 
 ## Key Decisions
 
@@ -47,6 +48,7 @@
 - Budget: total `BUDGET_KEY` + per-category `BUDGET_CAT_KEY`.
 - Theme: `bingji_theme` ('light'/'dark'; no record = auto dark 19:00–07:00).
 - Profile: `bingji_nick` (nickname), `bingji_avatar` (emoji override), `bingji_tab_icons` (custom tabbar icons), `bingji_letter_date` (daily letter dedupe).
+- **Planned (import round)**: `type: 'transfer'` records carry `fromAccountId`/`toAccountId`; records may carry `currency` (default CNY). `parseLedger()` passes unknown fields through untouched — no migration needed.
 
 ## Phase-2 Candidates (not launch-blocking)
 

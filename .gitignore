@@ -1,6 +1,13 @@
 # 截图不进 Git（AGENT.md 规则 7）
 screenshots/
 
+# 扫测产物不进 Git（截图/原始 JSON/运行日志体积大，本地保留；只收 MD 报告）
+tests/reports/shots_*/
+tests/reports/*.json
+tests/reports/*.log
+# CSV 结构分析报告含真实账本的分类名/账户名，仓库是 public，绝不进 Git
+tests/reports/csv_*.md
+
 # 大素材文件不进 Git（参考照片等，本地保留）
 assets/bingji_ref.jpg
 assets/examples/
