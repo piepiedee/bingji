@@ -34,6 +34,9 @@
 - Tab bar: icon-only (no text labels), fully transparent background (no blur, no top line), 32px icons with orange glow, active dot.
 - Add-entry & category-edit forms are full-screen (keyboard pinned bottom, never cut by the Safari toolbar).
 - Budget: total optional; with no total set, overview uses sum of filled category budgets.
+- Real-ledger import (user decisions, 2026-12-16): import ALL 10 years (2016–2026); transfers become a new record type `transfer`; foreign-currency records kept with a currency-unit selector; all 46 accounts imported and linked to records; delivery = clean backup JSON the user imports manually via「导入备份」(parsed data stays local, never in git).
+- Incremental rendering plan for ~15k records: render recent ~90 days first + 「加载更多」button (full DOM render in `renderFlow` will lag).
+- Privacy hard rule: real ledger CSV/JSON and CSV analysis reports NEVER in git (repo is public); enforced via `.gitignore`. OpenCode Web password (`start-web.ps1`, lives outside repo) never pushed anywhere.
 
 ## Data Schema (v2, current)
 
@@ -58,3 +61,4 @@ Easter-egg copy expansion, emoji → cat art swap, more gesture polish. Details 
 
 - Favicon is a placeholder 🐾 emoji; swap for real logo art later (logo_a.svg exists in `assets/`).
 - Version bump is manual; could later auto-stamp from build time if that ever becomes annoying.
+- Exchange-rate conversion for foreign-currency records is feasible client-side (open.er-api.com / frankfurter.app + localStorage cache); user decides when to add.
