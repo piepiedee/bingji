@@ -565,6 +565,14 @@ function showPage(pageId) {
   });
 })();
 
+// 账户页返回按钮
+(function initAccBack() {
+  var back = document.getElementById('btnAccBack');
+  if (back) back.addEventListener('click', function () {
+    showPage('page-me');
+  });
+})();
+
 // ---------- 我的页：游戏化卡片 + 功能列表 ----------
 function renderMe() {
   var card = document.getElementById('meCard');
@@ -596,6 +604,7 @@ function renderMe() {
     '<div class="list-item" id="itemShop">🛍 小鱼干商店<span class="list-item-note">🐟 ' + fish + '</span></div>' +
     '<div class="list-item" id="itemEgg">🥚 饼饼的碎碎念<span class="list-item-note">' + (getEggs().length ? getEggs().length + ' 条彩蛋' : '去看看') + '</span></div>' +
     '<div class="list-item" id="itemCatMgmt">🗂 分类管理<span class="list-item-note">大类 / 小类</span></div>' +
+    '<div class="list-item" id="itemAccounts">💳 我的账户<span class="list-item-note">' + (accountOn() ? accountsOf(data).length + ' 个' : '默认关闭 · 点我开启') + '</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
     '<div class="list-item" id="itemTabIcons">🎨 图标管理<span class="list-item-note">自定义底栏</span></div>' +
     '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.4</span>' +
@@ -631,6 +640,14 @@ function wireMeItems() {
   if (itemCat) itemCat.addEventListener('click', function () {
     showPage('page-cat');
     renderCatMgmt();
+  });
+  var itemAccounts = document.getElementById('itemAccounts');
+  if (itemAccounts) itemAccounts.addEventListener('click', function () {
+    if (!accountOn()) {
+      localStorage.setItem(ACCOUNT_ON_KEY, '1');
+      showToast('账户功能已开启 🎉');
+    }
+    showPage('page-account');
   });
   var itemBackup = document.getElementById('itemBackup');
   if (itemBackup) itemBackup.addEventListener('click', openBackupSheet);
@@ -1456,6 +1473,10 @@ function importBackup() {
         msg: '备份里有 ' + ledger.records.length + ' 条记录，导入后现在的账本就被替换掉啦',
         okText: '确定覆盖' }, function () {
         saveLedger(parseLedger(JSON.stringify(ledger)));
+        // 备份里带账户就顺手开启账户功能，省得用户再去「我的」里点一次
+        if (Array.isArray(ledger.accounts) && ledger.accounts.length && !accountOn()) {
+          localStorage.setItem(ACCOUNT_ON_KEY, '1');
+        }
         closeSimple('backupSheet', 'backupMask');
         renderFlow();
         renderMe();

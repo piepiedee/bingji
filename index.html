@@ -8,7 +8,7 @@
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="./assets/favicon.png" type="image/png">
   <!-- 版本号：每次发布新改动时手动 +1（格式：日期.当天第几版），手机端的「发现新版本」检查靠它 -->
-  <meta name="bingji-version" content="20261216.1">
+  <meta name="bingji-version" content="20261216.2">
   <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -57,6 +57,11 @@
 
       <!-- 账户（可选功能：在「我的」页开启，默认关闭） -->
       <section class="page" id="page-account">
+        <div class="subpage-head">
+          <button class="subpage-back" id="btnAccBack" type="button" aria-label="返回">‹</button>
+          <span class="subpage-title">我的账户</span>
+          <span class="subpage-hint">余额 / 转账</span>
+        </div>
         <div id="accountBody"></div>
         <button class="cat-add-btn" id="btnAccAdd" type="button">＋ 添加账户</button>
       </section>
