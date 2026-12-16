@@ -390,6 +390,41 @@ function fmtMoney(n) {
   return (Math.round(n * 100) / 100).toFixed(2);
 }
 
+// ---------- 币种支持：记录可带 currency 字段（如 HKD/JPY），默认 CNY ----------
+var CUR_LIST = [
+  { code: 'CNY', symbol: '¥', name: '人民币' },
+  { code: 'HKD', symbol: 'HK$', name: '港币' },
+  { code: 'USD', symbol: 'US$', name: '美元' },
+  { code: 'JPY', symbol: 'JP¥', name: '日元' },
+  { code: 'EUR', symbol: '€', name: '欧元' },
+  { code: 'GBP', symbol: '£', name: '英镑' },
+  { code: 'KRW', symbol: '₩', name: '韩元' },
+  { code: 'TWD', symbol: 'NT$', name: '台币' },
+  { code: 'MOP', symbol: 'MOP$', name: '澳币' }
+];
+function curByCode(code) {
+  for (var i = 0; i < CUR_LIST.length; i++) if (CUR_LIST[i].code === code) return CUR_LIST[i];
+  return null;
+}
+// 金额显示：外币带符号前缀（如 HK$500.00），人民币保持原样
+function fmtAmountCur(r) {
+  if (r.currency && r.currency !== 'CNY') {
+    var c = curByCode(r.currency);
+    return (c ? c.symbol : r.currency + ' ') + fmtMoney(r.amount);
+  }
+  return fmtMoney(r.amount);
+}
+
+// 转账显示名：「转出账户 → 转入账户」；账户已删则退化为「转账」
+function transferLabel(data, r) {
+  var f = r.fromAccountId ? accById(data, r.fromAccountId) : null;
+  var t = r.toAccountId ? accById(data, r.toAccountId) : null;
+  if (f && t) return f.name + ' → ' + t.name;
+  if (f) return f.name + ' → 转出';
+  if (t) return '转入 ← ' + t.name;
+  return '转账';
+}
+
 // ---------- 顶部：翻历卡片 + 昼夜模式 ----------
 var THEME_KEY = 'bingji_theme'; // 'light' | 'dark'，没记录 = 自动
 var WEEK_NAMES = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
@@ -863,11 +898,17 @@ function accById(data, id) {
   for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i];
   return null;
 }
-// 账户余额 = 初始余额 + 挂钩该账户的收入 - 挂钩该账户的支出
+// 账户余额 = 初始余额 + 挂钩该账户的收入 - 挂钩该账户的支出 ± 转账
 function accBalance(data, id) {
   var a = accById(data, id);
   var bal = (a && typeof a.opening === 'number') ? a.opening : 0;
   data.records.forEach(function (r) {
+    if (r.type === 'transfer') {
+      // 转账：从转出账户扣、往转入账户加（不算收支）
+      if (r.fromAccountId === id) bal -= r.amount;
+      if (r.toAccountId === id) bal += r.amount;
+      return;
+    }
     if (r.accountId !== id) return;
     bal += (r.type === 'income' ? r.amount : -r.amount);
   });
@@ -879,6 +920,7 @@ function monthTotals(data) {
   var mk = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
   var inc = 0, exp = 0;
   data.records.forEach(function (r) {
+    if (r.type === 'transfer') return; // 转账不是收支
     if (monthKeyOf(r.date) !== mk) return;
     if (r.type === 'income') inc += r.amount; else exp += r.amount;
   });
@@ -1500,9 +1542,10 @@ function renderFlowCal(data, now, monthPrefix) {
   var daysInMonth = new Date(y, m + 1, 0).getDate();
   var today = now.getDate();
 
-  // 每日收支汇总
+  // 每日收支汇总（转账不算收支）
   var byDay = {};
   data.records.forEach(function (r) {
+    if (r.type === 'transfer') return;
     if (r.date.indexOf(monthPrefix) !== 0) return;
     var d = parseInt(r.date.slice(8), 10);
     if (!byDay[d]) byDay[d] = { exp: 0, inc: 0 };
@@ -1554,6 +1597,7 @@ function renderFlowCal(data, now, monthPrefix) {
 }
 
 // ---------- 流水列表 ----------
+var flowWindowDays = 90; // 增量渲染窗口（天）：默认只渲染近 N 天，老账目点「加载更多」再看
 function renderFlow() {
   var data = loadAll();
   var listEl = document.getElementById('flowList');
@@ -1561,16 +1605,26 @@ function renderFlow() {
   var summaryEl = document.getElementById('flowSummary');
   if (!listEl) return;
 
-  var records = data.records.slice().sort(function (a, b) {
+  var allRecords = data.records.slice().sort(function (a, b) {
     if (a.date === b.date) return (b.id > a.id) ? 1 : -1;
     return a.date < b.date ? 1 : -1;
   });
 
-  // 本月汇总
+  // 增量渲染：只把近 flowWindowDays 天的记录画进 DOM（上万条全渲染会卡）
+  var cutoff = (function () {
+    var d = new Date();
+    d.setDate(d.getDate() - flowWindowDays);
+    return dateStr(d);
+  })();
+  var records = allRecords.filter(function (r) { return r.date >= cutoff; });
+  var hiddenCount = allRecords.length - records.length;
+
+  // 本月汇总（转账不算收支）
   var now = new Date();
   var monthPrefix = now.getFullYear() + '-' + pad2(now.getMonth() + 1);
   var mExp = 0, mInc = 0;
   data.records.forEach(function (r) {
+    if (r.type === 'transfer') return;
     if (r.date.indexOf(monthPrefix) === 0) {
       if (r.type === 'income') mInc += r.amount;
       else mExp += r.amount;
@@ -1612,12 +1666,18 @@ function renderFlow() {
     }
   }
 
-  if (records.length === 0) {
+  if (allRecords.length === 0) {
     listEl.innerHTML = '';
     if (emptyEl) emptyEl.hidden = false;
     return;
   }
   if (emptyEl) emptyEl.hidden = true;
+  if (records.length === 0) {
+    // 账目全都比窗口早：只给一个「加载更多」入口
+    listEl.innerHTML = '<button class="load-more-btn" id="btnLoadMore" type="button">还有 ' + hiddenCount + ' 笔更早的账目，点我看</button>';
+    bindLoadMore();
+    return;
+  }
 
   // 按日分组
   var groups = [];
@@ -1628,6 +1688,7 @@ function renderFlow() {
       groups.push(byDate[r.date]);
     }
     byDate[r.date].items.push(r);
+    if (r.type === 'transfer') return; // 转账不计入当日收支合计
     if (r.type === 'income') byDate[r.date].inc += r.amount;
     else byDate[r.date].exp += r.amount;
   });
@@ -1644,27 +1705,43 @@ function renderFlow() {
     html += '<div class="day-group" id="day-' + g.date + '"><div class="day-head"><span>' + label + '</span>' +
             '<span class="day-total">' + totalParts.join(' · ') + '</span></div><div class="rec-card">';
     g.items.forEach(function (r) {
-      var c = catById(data, r.categoryId);
-      var icon = c ? c.icon : '❓';
-      var sign = r.type === 'income' ? '+' : '-';
-      var cls = r.type === 'income' ? 'income' : 'expense';
+      var isTr = r.type === 'transfer';
+      var c = isTr ? null : catById(data, r.categoryId);
+      var icon = isTr ? '🔄' : (c ? c.icon : '❓');
+      var label = isTr ? transferLabel(data, r) : catLabel(data, r);
+      var sign = isTr ? '⇄ ' : (r.type === 'income' ? '+' : '-');
+      var cls = isTr ? 'transfer' : (r.type === 'income' ? 'income' : 'expense');
       html += '<div class="rec-swipe" data-id="' + r.id + '">' +
               '<div class="rec-del-zone"><span class="del-zone-icon">🗑️</span>删除</div>' +
               '<button class="rec-row" type="button" data-id="' + r.id + '">' +
               '<span class="rec-icon">' + icon + '</span>' +
-              '<span class="rec-mid"><span class="rec-cat">' + catLabel(data, r) + '</span>' +
+              '<span class="rec-mid"><span class="rec-cat">' + escapeHtml(label) + '</span>' +
               (r.note ? '<div class="rec-note">' + escapeHtml(r.note) + '</div>' : '') +
               '</span>' +
-              '<span class="rec-amount ' + cls + '">' + sign + fmtMoney(r.amount) + '</span>' +
+              '<span class="rec-amount ' + cls + '">' + sign + fmtAmountCur(r) + '</span>' +
               '</button></div>';
     });
     html += '</div></div>';
   });
+  if (hiddenCount > 0) {
+    html += '<button class="load-more-btn" id="btnLoadMore" type="button">加载更多 · 还有 ' + hiddenCount + ' 笔更早的账目</button>';
+  }
   listEl.innerHTML = html;
+  bindLoadMore();
 
   // 点击行 → 编辑；左滑 → 露出删除按钮（删除需二次确认）
   listEl.querySelectorAll('.rec-swipe').forEach(function (sw) {
     bindSwipe(sw);
+  });
+}
+
+// 「加载更多」：窗口每次往后扩 90 天，重画流水
+function bindLoadMore() {
+  var lm = document.getElementById('btnLoadMore');
+  if (!lm) return;
+  lm.addEventListener('click', function () {
+    flowWindowDays += 90;
+    renderFlow();
   });
 }
 
@@ -1789,27 +1866,37 @@ var sheetState = {
   currentType: 'expense',
   selectedTopId: null,
   selectedSubId: null,
-  selectedAccountId: null
+  selectedAccountId: null,
+  currency: 'CNY',      // 当前币种（导入的外币记录会带过来）
+  transferMode: false   // 转账记录只读模式：不能改类型/分类
 };
 
 function openSheet(record) {
   var mask = document.getElementById('sheetMask');
   var sheet = document.getElementById('sheet');
   sheetState.selectedAccountId = record ? (record.accountId || null) : null;
+  sheetState.currency = (record && record.currency) ? record.currency : 'CNY';
+  sheetState.transferMode = !!(record && record.type === 'transfer');
   if (record) {
     sheetState.editingId = record.id;
     sheetState.currentType = record.type;
     var data = loadAll();
-    var c = catById(data, record.categoryId);
-    if (c && c.parentId) {
-      sheetState.selectedTopId = c.parentId;
-      sheetState.selectedSubId = c.id;
-    } else if (c) {
-      sheetState.selectedTopId = c.id;
-      sheetState.selectedSubId = null;
-    } else {
+    if (sheetState.transferMode) {
+      // 转账没有分类，跳过分类预选
       sheetState.selectedTopId = null;
       sheetState.selectedSubId = null;
+    } else {
+      var c = catById(data, record.categoryId);
+      if (c && c.parentId) {
+        sheetState.selectedTopId = c.parentId;
+        sheetState.selectedSubId = c.id;
+      } else if (c) {
+        sheetState.selectedTopId = c.id;
+        sheetState.selectedSubId = null;
+      } else {
+        sheetState.selectedTopId = null;
+        sheetState.selectedSubId = null;
+      }
     }
     document.getElementById('inputAmount').value = record.amount;
     document.getElementById('inputDate').value = record.date;
@@ -1842,9 +1929,65 @@ function openSheet(record) {
   syncSheetTypeBtns();
   renderSheetCats();
   syncSheetAccBtn();
+  syncSheetCurUI();
   mask.classList.add('open');
   sheet.classList.add('open');
   sheet.setAttribute('aria-hidden', 'false');
+}
+
+// 币种按钮文字 + 转账信息条 + 转账模式下的界面隐藏
+function syncSheetCurUI() {
+  var signBtn = document.getElementById('btnCurrency');
+  var curRow = document.getElementById('curRow');
+  var trInfo = document.getElementById('transferInfo');
+  var typeToggle = document.querySelector('#sheet .type-toggle');
+  var labelRow = document.querySelector('#sheet .sheet-label-row');
+  var catGrid = document.getElementById('catGrid');
+  var catDots = document.getElementById('catDots');
+  var accBtn = document.getElementById('btnSheetAcc');
+  if (curRow) curRow.hidden = true;
+  if (signBtn) {
+    var c = curByCode(sheetState.currency);
+    signBtn.textContent = c ? c.symbol : '¥';
+  }
+  var tr = sheetState.transferMode;
+  if (typeToggle) typeToggle.style.display = tr ? 'none' : '';
+  if (labelRow) labelRow.style.display = tr ? 'none' : '';
+  if (catGrid) catGrid.style.display = tr ? 'none' : '';
+  if (catDots) catDots.style.display = tr ? 'none' : '';
+  if (accBtn && tr) accBtn.hidden = true;
+  if (trInfo) {
+    if (tr) {
+      var data = loadAll();
+      var rec = null;
+      data.records.forEach(function (r) { if (r.id === sheetState.editingId) rec = r; });
+      trInfo.hidden = false;
+      trInfo.innerHTML = rec
+        ? '🔄 ' + escapeHtml(transferLabel(data, rec)) +
+          '<div style="font-size:12px;opacity:.7;margin-top:4px">转账只挪账户余额，不算收支；可改金额 / 日期 / 备注</div>'
+        : '';
+    } else {
+      trInfo.hidden = true;
+      trInfo.innerHTML = '';
+    }
+  }
+}
+
+// 币种选择条：点金额旁的 ¥ 弹出，选完自动收起
+function renderCurRow() {
+  var curRow = document.getElementById('curRow');
+  if (!curRow) return;
+  curRow.innerHTML = CUR_LIST.map(function (c) {
+    return '<button class="cur-chip' + (sheetState.currency === c.code ? ' selected' : '') + '" data-code="' + c.code + '" type="button">' + c.symbol + ' ' + c.name + '</button>';
+  }).join('');
+  curRow.querySelectorAll('.cur-chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      sheetState.currency = b.getAttribute('data-code') || 'CNY';
+      syncSheetCurUI();
+      var row2 = document.getElementById('curRow');
+      if (row2) row2.hidden = true;
+    });
+  });
 }
 
 function openSheetById(id) {
@@ -1858,6 +2001,8 @@ function closeSheet() {
   document.getElementById('sheetMask').classList.remove('open');
   document.getElementById('sheet').classList.remove('open');
   document.getElementById('sheet').setAttribute('aria-hidden', 'true');
+  var curRow = document.getElementById('curRow');
+  if (curRow) curRow.hidden = true;
   if (document.activeElement && document.activeElement.blur) {
     document.activeElement.blur();
   }
@@ -2027,6 +2172,15 @@ function initKeypad() {
   initKeypad();
   var accBtn = document.getElementById('btnSheetAcc');
   if (accBtn) accBtn.addEventListener('click', openAccPickSheet);
+  var curBtn = document.getElementById('btnCurrency');
+  var curRow = document.getElementById('curRow');
+  if (curBtn && curRow) {
+    curBtn.addEventListener('click', function () {
+      if (!curRow.hidden) { curRow.hidden = true; return; } // 再点一次收起
+      renderCurRow();
+      curRow.hidden = false;
+    });
+  }
   if (btnCancel) btnCancel.addEventListener('click', closeSheet);
   if (mask) mask.addEventListener('click', closeSheet);
 
@@ -2050,22 +2204,26 @@ function initKeypad() {
       showToast('金额要大于 0 哦');
       return;
     }
-    if (!sheetState.selectedTopId) {
+    if (!sheetState.transferMode && !sheetState.selectedTopId) {
       showToast('先选个分类吧');
       return;
     }
     var categoryId = sheetState.selectedSubId || sheetState.selectedTopId;
-    localStorage.setItem(LASTCAT_KEY, categoryId);
+    if (categoryId) localStorage.setItem(LASTCAT_KEY, categoryId);
     var data = loadAll();
     if (sheetState.editingId) {
       data.records.forEach(function (r) {
         if (r.id === sheetState.editingId) {
-          r.type = sheetState.currentType;
+          if (!sheetState.transferMode) {
+            // 转账记录不改类型和分类，只更新金额/日期/备注/币种
+            r.type = sheetState.currentType;
+            r.categoryId = categoryId;
+          }
           r.amount = Math.round(amount * 100) / 100;
-          r.categoryId = categoryId;
           r.date = inputDate.value || todayStr();
           r.note = inputNote.value.trim();
           if (sheetState.selectedAccountId) r.accountId = sheetState.selectedAccountId; else delete r.accountId;
+          if (sheetState.currency && sheetState.currency !== 'CNY') r.currency = sheetState.currency; else delete r.currency;
         }
       });
       showToast('已更新 ✓');
@@ -2079,6 +2237,7 @@ function initKeypad() {
         note: inputNote.value.trim()
       };
       if (sheetState.selectedAccountId) rec.accountId = sheetState.selectedAccountId;
+      if (sheetState.currency && sheetState.currency !== 'CNY') rec.currency = sheetState.currency;
       data.records.push(rec);
       // 即时反馈：+1 小鱼干 + 连续打卡 + 傲娇夸夸
       var reward = grantReward();
@@ -2500,6 +2659,7 @@ function renderChart() {
     months.push({ key: ty + '-' + pad2(i + 1), label: (i + 1) + '月', exp: 0, inc: 0 });
   }
   data.records.forEach(function (r) {
+    if (r.type === 'transfer') return; // 转账不是收支，不进趋势图
     var k = monthKeyOf(r.date);
     months.forEach(function (m) {
       if (m.key !== k) return;
@@ -3109,6 +3269,26 @@ maybeShowLetter();
       dA.records.forEach(function (r, i) {
         if (i % 3 === 0) r.accountId = 'acc-1';
         else if (i % 3 === 1) r.accountId = 'acc-2';
+      });
+      // 演示转账 + 外币记录：验证 🔄 行渲染、只读编辑弹层、币种符号显示
+      dA.records.push({
+        id: 'demo-transfer-1',
+        type: 'transfer',
+        amount: 200,
+        date: todayStr(),
+        note: '示例：微信转支付宝',
+        fromAccountId: 'acc-2',
+        toAccountId: 'acc-3'
+      });
+      dA.records.push({
+        id: 'demo-hkd-1',
+        type: 'expense',
+        amount: 88,
+        categoryId: 'c_food_takeout',
+        date: todayStr(),
+        note: '示例：港币餐费',
+        currency: 'HKD',
+        accountId: 'acc-2'
       });
       saveAll(dA);
     }
