@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * 饼饼记 · 账户三件套验证 tests/verify_accBatch.js
- * ① 铅笔→流水账(audit trail) ② 账户顺序拖拽 ③ 资产/负债区分
+ * 饼饼记 · 账户页验证 tests/verify_accBatch.js
+ * ① 流水账(audit trail) ② 拖拽排序（真实 CDP 鼠标输入 + 点击阈值回归）
+ * ③ 资产/负债区分 ④ 账户币种（行/总览/流水账按币种显示）
  * 用法：node tests/verify_accBatch.js
  */
 'use strict';
@@ -126,18 +127,21 @@ async function main() {
   await evalJs("document.getElementById('btnAccCancel').click();");
   await sleep(300);
 
-  // ---------- ② 拖拽排序：把 acc-1 拖到最下面 ----------
+  // ---------- ② 拖拽排序：真实鼠标输入，从行身（非图标）把 acc-1 拖到最下面 ----------
   const orderBefore = await evalJs("JSON.stringify(loadAll().accounts.map(function(a){return a.id;}))");
-  const g1 = await evalJs("(function(){var g=document.querySelector('.acc-grip[data-id=\"acc-1\"]');var r=g.getBoundingClientRect();return JSON.stringify({y:r.top+r.height/2});})()");
-  const p1 = JSON.parse(g1);
-  const y3 = await evalJs("(function(){var g=document.querySelector('.acc-row[data-id=\"acc-3\"]');var r=g.getBoundingClientRect();return r.top+r.height+12;})()");
-  await evalJs("(function(){var g=document.querySelector('.acc-grip[data-id=\"acc-1\"]');g.dispatchEvent(new PointerEvent('pointerdown',{clientY:" + p1.y + ",bubbles:true,cancelable:true}));return 1;})()");
-  await sleep(150);
-  await evalJs("(function(){var g=document.querySelector('.acc-grip[data-id=\"acc-1\"]');g.dispatchEvent(new PointerEvent('pointermove',{clientY:" + y3 + ",bubbles:true,cancelable:true}));return 1;})()");
-  await sleep(150);
+  const p1 = await evalJs("(function(){var s=document.querySelector('.acc-row[data-id=\"acc-1\"] .acc-name');var r=s.getBoundingClientRect();return JSON.stringify({x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});})()");
+  const pp = JSON.parse(p1);
+  const y3 = await evalJs("(function(){var r=document.querySelector('.acc-row[data-id=\"acc-3\"]');return Math.round(r.getBoundingClientRect().bottom+15);})()");
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pp.x, y: pp.y, button: 'left', clickCount: 1 });
+  await sleep(100);
+  // 先移动 15px（超过 10px 阈值 → 进入拖拽态），再逐步移到目标
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pp.x, y: pp.y + 15, button: 'left' });
+  await sleep(100);
   checks.dragLift = await evalJs("(function(){var r=document.querySelector('.acc-row[data-id=\"acc-1\"]');return r?{lift:r.classList.contains('drag-lift'),fixed:getComputedStyle(r).position==='fixed',hole:!!document.querySelector('.drag-hole')}:null;})()");
   await shot('31_drag_mid');
-  await evalJs("(function(){window.dispatchEvent(new PointerEvent('pointerup',{clientY:" + y3 + ",bubbles:true}));return 1;})()");
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: pp.x, y: y3, button: 'left' });
+  await sleep(100);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pp.x, y: y3, button: 'left', clickCount: 1 });
   await sleep(500);
   const orderAfter = await evalJs("JSON.stringify(loadAll().accounts.map(function(a){return a.id;}))");
   checks.dragDomOrder = await evalJs("JSON.stringify(Array.prototype.map.call(document.querySelectorAll('#accountBody .acc-row'),function(e){return e.getAttribute('data-id');}))");
@@ -145,19 +149,46 @@ async function main() {
   checks.dragNoLiftLeft = await evalJs("!document.querySelector('.drag-lift') && !document.querySelector('.drag-hole')");
   await shot('32_drag_done');
 
-  // ---------- ③ 资产/负债 ----------
-  // 通过真实弹层把 acc-3 设为负债：openAccSheet → 点负债 chip → 保存
+  // 阈值回归：轻点余额（不移动）应仍打开原地编辑框，而不是触发拖拽
+  const pb = await evalJs("(function(){var s=document.querySelector('.acc-row[data-id=\"acc-2\"] .acc-bal');var r=s.getBoundingClientRect();return JSON.stringify({x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)});})()");
+  const pbb = JSON.parse(pb);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pbb.x, y: pbb.y, button: 'left', clickCount: 1 });
+  await sleep(80);
+  await cdp.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pbb.x, y: pbb.y, button: 'left', clickCount: 1 });
+  await sleep(300);
+  checks.balClickOpensInput = await evalJs("!!document.querySelector('.acc-bal-input')");
+  await evalJs("(function(){var i=document.querySelector('.acc-bal-input');if(i)i.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return 1;})()");
+  await sleep(300);
+  checks.balInputClosed = await evalJs("!document.querySelector('.acc-bal-input')");
+  checks.hintShown = await evalJs("!!document.querySelector('.acc-hint')");
+
+  // ---------- ③ 资产/负债 + ④ 币种：把 acc-3 设为负债 + HKD ----------
   await evalJs("openAccSheet('acc-3');");
   await sleep(300);
   checks.kindChipCount = await evalJs("document.querySelectorAll('#accKindRow .cur-chip').length");
+  checks.curChipCount = await evalJs("document.querySelectorAll('#accCurRow .cur-chip').length");
   await evalJs("document.querySelector('#accKindRow .cur-chip[data-kind=\"liability\"]').click();");
+  await evalJs("document.querySelector('#accCurRow .cur-chip[data-code=\"HKD\"]').click();");
   await sleep(200);
   await evalJs("document.getElementById('btnAccSave').click();");
   await sleep(500);
   checks.kindSaved = await evalJs("accById(loadAll(),'acc-3').kind");
+  checks.curSaved = await evalJs("accById(loadAll(),'acc-3').currency");
   checks.liabTag = await evalJs("(function(){var r=document.querySelector('.acc-row[data-id=\"acc-3\"]');return r?{tag:!!r.querySelector('.acc-kind-tag'),cls:r.className.includes('liab')}:null;})()");
-  checks.netWorthLabel = await evalJs("(function(){var el=document.querySelector('.asset-total-label');return el?el.textContent:null;})()");
-  await shot('33_liability');
+  // 账户行余额按账户币种显示（HK$）
+  checks.rowBalHKD = await evalJs("(function(){var r=document.querySelector('.acc-row[data-id=\"acc-3\"] .acc-bal');return r?r.textContent.indexOf('HK$')>=0:null;})()");
+  // 总览按币种分组：人民币为主数字（无人民币负债 → 总资产），外币单列
+  checks.mainLabel = await evalJs("(function(){var el=document.querySelector('.asset-total-label');return el?el.textContent:null;})()");
+  checks.curWrapShown = await evalJs("(function(){var w=document.querySelector('.asset-cur-wrap');return w?{title:(w.querySelector('.asset-cur-title')||{}).textContent||null,hkd:w.textContent.indexOf('HK$')>=0}:null;})()");
+  await shot('33_liability_currency');
+  // 流水账也按账户币种显示
+  await evalJs("document.querySelector('.acc-row[data-id=\"acc-3\"] .acc-edit').click();");
+  await sleep(400);
+  checks.trailCurBal = await evalJs("(function(){var el=document.querySelector('.trail-sum-bal');return el?el.textContent.indexOf('HK$')>=0:null;})()");
+  checks.trailCurNote = await evalJs("(function(){var el=document.querySelector('.trail-sum-info small');return el?el.textContent:null;})()");
+  await shot('34_trail_currency');
+  await evalJs("document.getElementById('btnTrailClose').click();");
+  await sleep(300);
 
   console.log(JSON.stringify({ checks, errors }, null, 2));
   ws.close();

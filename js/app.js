@@ -406,6 +406,15 @@ function curByCode(code) {
   for (var i = 0; i < CUR_LIST.length; i++) if (CUR_LIST[i].code === code) return CUR_LIST[i];
   return null;
 }
+// 带币种代码的金额显示：外币带符号前缀（如 HK$500.00），人民币带 ¥
+function fmtMoneyCur(amount, code) {
+  if (code && code !== 'CNY') {
+    var c = curByCode(code);
+    return (c ? c.symbol : code + ' ') + fmtMoney(amount);
+  }
+  return '¥' + fmtMoney(amount);
+}
+
 // 金额显示：外币带符号前缀（如 HK$500.00），人民币保持原样
 function fmtAmountCur(r) {
   if (r.currency && r.currency !== 'CNY') {
@@ -963,21 +972,32 @@ function renderAccount() {
   }
   var counts = {};
   data.records.forEach(function (r) { if (r.accountId) counts[r.accountId] = (counts[r.accountId] || 0) + 1; });
-  // 资产总览卡片：净资产（有负债时 = 资产−负债）+ 本月收支
-  var assetSum = 0, liabSum = 0, nLiab = 0;
+  // 资产总览卡片：按币种分组（人民币为主数字，外币账户单列）+ 本月收支
+  var groups = {};
   accs.forEach(function (a) {
+    var code = a.currency || 'CNY';
     var b = accBalance(data, a.id);
-    if (a.kind === 'liability') { liabSum += b; nLiab++; } else assetSum += b;
+    var g = groups[code] || (groups[code] = { asset: 0, liab: 0, n: 0, nLiab: 0 });
+    g.n++;
+    if (a.kind === 'liability') { g.liab += b; g.nLiab++; } else g.asset += b;
   });
-  var hasLiab = nLiab > 0;
-  var total = assetSum + liabSum; // 无负债时等于全部余额之和
+  var codes = Object.keys(groups);
+  if (groups['CNY']) codes = ['CNY'].concat(codes.filter(function (c) { return c !== 'CNY'; })); // 人民币排最前
+  var gMain = groups[codes[0]];
+  var hasLiab = gMain.nLiab > 0;
+  var total = gMain.asset + gMain.liab; // 负债余额通常为负数（信用卡消费），直接相加 = 资产 − 负债
   var mt = monthTotals(data);
+  var curLines = codes.slice(1).map(function (code) {
+    var g = groups[code];
+    return '<div class="asset-cur-line"><b>' + fmtMoneyCur(g.asset + g.liab, code) + '</b><small>' + g.n + ' 个账户' + (g.nLiab ? ' · 含负债' : '') + '</small></div>';
+  }).join('');
   var summary =
     '<div class="asset-summary">' +
       '<div class="asset-total">' +
         '<div class="asset-total-label">' + (hasLiab ? '净资产' : '总资产') + '</div>' +
-        '<div class="asset-total-num">¥' + fmtMoney(total) + '</div>' +
-        '<div class="asset-total-hint">' + (hasLiab ? '资产 − 负债 · 共 ' + accs.length + ' 个账户' : accs.length + ' 个账户合计 · 含初始余额') + '</div>' +
+        '<div class="asset-total-num">' + fmtMoneyCur(total, codes[0]) + '</div>' +
+        '<div class="asset-total-hint">' + (hasLiab ? '资产 − 负债 · ' + gMain.n + ' 个账户' : gMain.n + ' 个账户合计 · 含初始余额') + '</div>' +
+        (curLines ? '<div class="asset-cur-wrap"><div class="asset-cur-title">外币账户</div>' + curLines + '</div>' : '') +
       '</div>' +
       '<div class="asset-month">' +
         '<div class="asset-month-item"><span>本月收入</span><b class="income">+' + fmtMoney(mt.inc) + '</b></div>' +
@@ -988,23 +1008,25 @@ function renderAccount() {
   body.innerHTML = summary + '<div class="list-card">' + accs.map(function (a) {
     var bal = accBalance(data, a.id);
     var isLiab = a.kind === 'liability';
+    var cur = a.currency || 'CNY';
     return '<div class="list-item acc-row' + (isLiab ? ' liab' : '') + '" data-id="' + a.id + '">' +
-      '<span class="acc-grip" data-id="' + a.id + '" aria-label="拖动排序">' + a.icon + '</span>' +
+      '<span class="acc-grip" data-id="' + a.id + '" title="按住拖动排序" aria-label="拖动排序">' + a.icon + '</span>' +
       '<span class="acc-name">' + escapeHtml(a.name) +
         (isLiab ? '<span class="acc-kind-tag">负债</span>' : '') +
         '<span class="acc-count">' + (counts[a.id] || 0) + ' 笔</span></span>' +
-      '<span class="acc-bal' + (bal < 0 ? ' neg' : '') + '" data-id="' + a.id + '" role="button" aria-label="点击编辑余额">¥' + fmtMoney(bal) + '</span>' +
+      '<span class="acc-bal' + (bal < 0 ? ' neg' : '') + '" data-id="' + a.id + '" role="button" aria-label="点击编辑余额">' + fmtMoneyCur(bal, cur) + '</span>' +
       '<span class="acc-actions">' +
         '<button class="acc-edit" type="button" data-id="' + a.id + '" aria-label="查看流水账">📜</button>' +
         '<button class="acc-del" type="button" data-id="' + a.id + '" aria-label="删除">🗑</button>' +
       '</span>' +
     '</div>';
-  }).join('') + '</div>';
+  }).join('') + '</div>' +
+    (accs.length > 1 ? '<p class="acc-hint">💡 按住账户图标拖动可调整顺序；电脑上也能直接拖整行</p>' : '');
   body.querySelectorAll('.acc-edit').forEach(function (b) {
     b.addEventListener('click', function (e) { e.stopPropagation(); openAccTrail(b.getAttribute('data-id')); });
   });
-  body.querySelectorAll('.acc-grip').forEach(function (g) {
-    g.addEventListener('pointerdown', function (e) { startAccDrag(g, e); });
+  body.querySelectorAll('.acc-row').forEach(function (r) {
+    r.addEventListener('pointerdown', function (e) { onAccRowPointerDown(r, e); });
   });
   body.querySelectorAll('.acc-bal').forEach(function (s) {
     s.addEventListener('click', function (e) { e.stopPropagation(); startAccBalEdit(s, s.getAttribute('data-id')); });
@@ -1077,37 +1099,42 @@ function startAccBalEdit(balSpan, id) {
   input.addEventListener('blur', function () { finish(true); }); // 点到别处 = 保存
 }
 
-// ---------- 账户顺序拖拽（指针事件，鼠标/触屏通用） ----------
+// ---------- 账户顺序拖拽 ----------
+// 鼠标/笔：整行任意位置可拖（移动超过阈值才算拖拽，否则按点击处理）；
+// 触屏：只能从图标手柄起拖（行本身 touch-action 自动，保住页面滚动）
 var accDrag = null;
-function startAccDrag(grip, e) {
+var ACC_DRAG_THRESHOLD = 10; // 像素：低于此位移视为点击，不进入拖拽
+function onAccRowPointerDown(row, e) {
   if (accDrag) return;
-  var row = grip.closest('.acc-row');
-  if (!row) return;
-  var list = row.parentElement;
-  var id = grip.getAttribute('data-id');
-  var r = row.getBoundingClientRect();
-  var hole = document.createElement('div');
-  hole.className = 'drag-hole';
-  hole.style.height = r.height + 'px';
-  list.insertBefore(hole, row.nextSibling);
-  row.classList.add('drag-lift');
-  row.style.position = 'fixed';
-  row.style.left = r.left + 'px';
-  row.style.width = r.width + 'px';
-  row.style.top = (e.clientY - r.height / 2) + 'px';
-  row.style.zIndex = '60';
-  accDrag = { id: id, row: row, hole: hole, list: list };
-  try { grip.setPointerCapture(e.pointerId); } catch (err) {} // 合成事件下可能抛错，忽略
+  if (e.target.closest('.acc-actions')) return; // 按钮区（📜/🗑）不起拖
+  if (e.pointerType === 'touch' && !e.target.closest('.acc-grip')) return; // 触屏只认手柄
+  accDrag = { id: row.getAttribute('data-id'), row: row, list: row.parentElement, startX: e.clientX, startY: e.clientY, started: false, hole: null };
   window.addEventListener('pointermove', onAccDragMove);
   window.addEventListener('pointerup', onAccDragEnd);
   window.addEventListener('pointercancel', onAccDragEnd);
-  e.preventDefault();
 }
 function onAccDragMove(e) {
   if (!accDrag) return;
-  var y = e.clientY;
+  if (!accDrag.started) {
+    var dx = Math.abs(e.clientX - accDrag.startX);
+    var dy = Math.abs(e.clientY - accDrag.startY);
+    if (dx + dy < ACC_DRAG_THRESHOLD) return; // 还没过阈值：当作点击，什么都不做
+    // 过阈值才真正抬起：虚线槽位 + 浮动行
+    var r = accDrag.row.getBoundingClientRect();
+    var hole = document.createElement('div');
+    hole.className = 'drag-hole';
+    hole.style.height = r.height + 'px';
+    accDrag.list.insertBefore(hole, accDrag.row.nextSibling);
+    accDrag.row.classList.add('drag-lift');
+    accDrag.row.style.position = 'fixed';
+    accDrag.row.style.left = r.left + 'px';
+    accDrag.row.style.width = r.width + 'px';
+    accDrag.row.style.zIndex = '60';
+    accDrag.hole = hole;
+    accDrag.started = true;
+  }
   var h = accDrag.row.offsetHeight;
-  accDrag.row.style.top = (y - h / 2) + 'px';
+  accDrag.row.style.top = (e.clientY - h / 2) + 'px';
   // 找插入槽位：其他行的中线，指针在谁上面就插到谁前面
   var rows = Array.prototype.filter.call(accDrag.list.children, function (el) {
     return el.classList.contains('acc-row') && el !== accDrag.row;
@@ -1115,7 +1142,7 @@ function onAccDragMove(e) {
   var idx = -1;
   for (var i = 0; i < rows.length; i++) {
     var rr = rows[i].getBoundingClientRect();
-    if (y < rr.top + rr.height / 2) { idx = i; break; }
+    if (e.clientY < rr.top + rr.height / 2) { idx = i; break; }
   }
   if (idx === -1) accDrag.list.appendChild(accDrag.hole);
   else accDrag.list.insertBefore(accDrag.hole, rows[idx]);
@@ -1128,6 +1155,7 @@ function onAccDragEnd() {
   window.removeEventListener('pointermove', onAccDragMove);
   window.removeEventListener('pointerup', onAccDragEnd);
   window.removeEventListener('pointercancel', onAccDragEnd);
+  if (!d.started) return; // 没过阈值：只是点击，原样恢复（点击事件照常触发）
   d.list.insertBefore(d.row, d.hole.nextSibling); // 落回槽位
   d.hole.remove();
   d.row.classList.remove('drag-lift');
@@ -1146,7 +1174,7 @@ function onAccDragEnd() {
 }
 
 // ---------- 账户流水账（audit trail） ----------
-var trailState = { id: null, items: [], shown: 0 };
+var trailState = { id: null, items: [], shown: 0, currency: 'CNY' };
 var TRAIL_CHUNK = 100;
 function accNameOf(data, id) {
   var a = accById(data, id);
@@ -1190,8 +1218,8 @@ function trailRowHtml(it) {
   return '<div class="trail-row">' +
     '<span class="trail-date">' + (it.date || '期初') + '</span>' +
     '<span class="trail-label">' + escapeHtml(it.label) + (it.note ? '<small>' + escapeHtml(it.note) + '</small>' : '') + '</span>' +
-    '<span class="trail-amt ' + cls + '">' + sign + '¥' + fmtMoney(it.amount) + '</span>' +
-    '<span class="trail-run">¥' + fmtMoney(it.run) + '</span>' +
+    '<span class="trail-amt ' + cls + '">' + sign + fmtMoneyCur(it.amount, trailState.currency) + '</span>' +
+    '<span class="trail-run">' + fmtMoneyCur(it.run, trailState.currency) + '</span>' +
   '</div>';
 }
 function renderTrailList() {
@@ -1211,17 +1239,18 @@ function openAccTrail(id) {
   var data = loadAll();
   var t = buildTrail(data, id);
   if (!t) return;
-  trailState = { id: id, items: t.items, shown: 0 };
+  trailState = { id: id, items: t.items, shown: 0, currency: t.account.currency || 'CNY' };
   var title = document.getElementById('accTrailTitle');
   if (title) title.textContent = t.account.name + ' · 流水账';
   var sum = document.getElementById('trailSummary');
   if (sum) {
     var isLiab = t.account.kind === 'liability';
+    var curNote = trailState.currency !== 'CNY' ? ' · ' + trailState.currency : '';
     sum.innerHTML =
       '<span class="trail-sum-icon" aria-hidden="true">' + t.account.icon + '</span>' +
       '<span class="trail-sum-info"><b>' + escapeHtml(t.account.name) + '</b>' +
-      '<small>' + (isLiab ? '负债账户' : '资产账户') + ' · ' + (t.items.length - 1) + ' 条变动</small></span>' +
-      '<span class="trail-sum-bal' + (accBalance(data, id) < 0 ? ' neg' : '') + '">¥' + fmtMoney(accBalance(data, id)) + '</span>';
+      '<small>' + (isLiab ? '负债账户' : '资产账户') + curNote + ' · ' + (t.items.length - 1) + ' 条变动</small></span>' +
+      '<span class="trail-sum-bal' + (accBalance(data, id) < 0 ? ' neg' : '') + '">' + fmtMoneyCur(accBalance(data, id), trailState.currency) + '</span>';
   }
   trailState.shown = TRAIL_CHUNK;
   renderTrailList();
@@ -1246,7 +1275,7 @@ function openAccTrail(id) {
 })();
 
 // 账户编辑 半屏表单
-var accSheetState = { editingId: null, icon: '💳', kind: 'asset' };
+var accSheetState = { editingId: null, icon: '💳', kind: 'asset', currency: 'CNY' };
 function openAccSheet(id) {
   accSheetState.editingId = id || null;
   var data = loadAll();
@@ -1259,9 +1288,24 @@ function openAccSheet(id) {
   var oi = document.getElementById('inputAccOpening');
   if (oi) oi.value = (a && typeof a.opening === 'number') ? a.opening : '';
   accSheetState.kind = (a && a.kind === 'liability') ? 'liability' : 'asset';
+  accSheetState.currency = (a && a.currency) ? a.currency : 'CNY';
+  renderAccCurrencies();
   renderAccKinds();
   renderAccIcons();
   openSimple('accSheet', 'accMask');
+}
+function renderAccCurrencies() {
+  var row = document.getElementById('accCurRow');
+  if (!row) return;
+  row.innerHTML = CUR_LIST.map(function (c) {
+    return '<button type="button" class="cur-chip' + (accSheetState.currency === c.code ? ' selected' : '') + '" data-code="' + c.code + '">' + c.symbol + ' ' + c.name + '</button>';
+  }).join('');
+  row.querySelectorAll('.cur-chip').forEach(function (b) {
+    b.addEventListener('click', function () {
+      accSheetState.currency = b.getAttribute('data-code') || 'CNY';
+      renderAccCurrencies();
+    });
+  });
 }
 function renderAccKinds() {
   var row = document.getElementById('accKindRow');
@@ -1312,11 +1356,11 @@ function renderAccIcons() {
     if (!Array.isArray(data.accounts)) data.accounts = [];
     if (accSheetState.editingId) {
       data.accounts.forEach(function (a) {
-        if (a.id === accSheetState.editingId) { a.name = name; a.icon = accSheetState.icon; a.opening = opening; a.kind = accSheetState.kind; }
+        if (a.id === accSheetState.editingId) { a.name = name; a.icon = accSheetState.icon; a.opening = opening; a.kind = accSheetState.kind; a.currency = accSheetState.currency; }
       });
       showToast('账户已更新 ✓');
     } else {
-      data.accounts.push({ id: 'acc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: name, icon: accSheetState.icon, opening: opening, kind: accSheetState.kind });
+      data.accounts.push({ id: 'acc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6), name: name, icon: accSheetState.icon, opening: opening, kind: accSheetState.kind, currency: accSheetState.currency });
       showToast('账户添加成功 🐾');
     }
     saveAll(data);
