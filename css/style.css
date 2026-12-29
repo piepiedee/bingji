@@ -2216,8 +2216,28 @@ button.amount-sign:active { transform: scale(0.9); }
   font-weight: 700;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  padding: 4px 6px;
+  margin: -4px -6px;
+  border-radius: 8px;
 }
+.acc-bal:active { background: var(--primary-soft); }
 .acc-bal.neg { color: var(--expense); }
+/* 原地余额编辑输入框 */
+.acc-bal-input {
+  flex-shrink: 0;
+  width: 96px;
+  font-size: 15px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  text-align: right;
+  padding: 4px 8px;
+  border: 1.5px dashed var(--primary);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.acc-bal-input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 /* 资产总览卡片（账户页顶部） */
 .asset-summary {

@@ -982,7 +982,7 @@ function renderAccount() {
     return '<div class="list-item acc-row" data-id="' + a.id + '">' +
       '<span class="acc-icon" aria-hidden="true">' + a.icon + '</span>' +
       '<span class="acc-name">' + escapeHtml(a.name) + '<span class="acc-count">' + (counts[a.id] || 0) + ' 笔</span></span>' +
-      '<span class="acc-bal' + (bal < 0 ? ' neg' : '') + '">¥' + fmtMoney(bal) + '</span>' +
+      '<span class="acc-bal' + (bal < 0 ? ' neg' : '') + '" data-id="' + a.id + '" role="button" aria-label="点击编辑余额">¥' + fmtMoney(bal) + '</span>' +
       '<span class="acc-actions">' +
         '<button class="acc-edit" type="button" data-id="' + a.id + '" aria-label="编辑">✏️</button>' +
         '<button class="acc-del" type="button" data-id="' + a.id + '" aria-label="删除">🗑</button>' +
@@ -991,6 +991,9 @@ function renderAccount() {
   }).join('') + '</div>';
   body.querySelectorAll('.acc-edit').forEach(function (b) {
     b.addEventListener('click', function (e) { e.stopPropagation(); openAccSheet(b.getAttribute('data-id')); });
+  });
+  body.querySelectorAll('.acc-bal').forEach(function (s) {
+    s.addEventListener('click', function (e) { e.stopPropagation(); startAccBalEdit(s, s.getAttribute('data-id')); });
   });
   body.querySelectorAll('.acc-del').forEach(function (b) {
     b.addEventListener('click', function (e) {
@@ -1013,6 +1016,50 @@ function renderAccount() {
       });
     });
   });
+}
+
+// 点击账户余额数字 → 原地编辑余额（保存时按差值调整初始余额，账目历史不动）
+function startAccBalEdit(balSpan, id) {
+  var data = loadAll();
+  var a = accById(data, id);
+  if (!a) return;
+  var bal = accBalance(data, id);
+  var input = document.createElement('input');
+  input.type = 'text';
+  input.inputMode = 'decimal';
+  input.className = 'acc-bal-input';
+  input.value = String(Math.round(bal * 100) / 100);
+  input.setAttribute('aria-label', '编辑余额');
+  balSpan.style.display = 'none';
+  balSpan.parentNode.insertBefore(input, balSpan.nextSibling);
+  input.focus();
+  var done = false;
+  function finish(save) {
+    if (done) return; // 防 blur 与 Enter 连发导致重复保存
+    done = true;
+    if (!save) { renderAccount(); return; }
+    var raw = input.value.replace(/[\s,，¥]/g, '');
+    var v = parseFloat(raw);
+    if (raw === '' || !isFinite(v)) {
+      showToast('金额格式不对，重新点一下再改喵 🙀');
+      renderAccount();
+      return;
+    }
+    var nv = Math.round(v * 100) / 100;
+    var d2 = loadAll();
+    var a2 = accById(d2, id);
+    if (!a2) { renderAccount(); return; }
+    var base = (typeof a2.opening === 'number') ? a2.opening : 0;
+    a2.opening = Math.round((base + (nv - bal)) * 100) / 100; // 差值校正：余额变成你输入的数，历史记录不受影响
+    saveAll(d2);
+    renderAccount();
+    showToast('余额已更新 🐾');
+  }
+  input.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    else if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', function () { finish(true); }); // 点到别处 = 保存
 }
 
 // 账户编辑 半屏表单
