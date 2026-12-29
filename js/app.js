@@ -1085,6 +1085,8 @@ function startAccBalEdit(balSpan, id) {
     var d2 = loadAll();
     var a2 = accById(d2, id);
     if (!a2) { renderAccount(); return; }
+    // 负债账户：余额应为负数（欠款）。用户填正数（欠款金额）→ 自动取负；填负数 → 保留原值。
+    if (a2.kind === 'liability' && nv > 0) nv = -nv;
     if (!Array.isArray(a2.balLog)) a2.balLog = [];
     // 记一条「余额校正」事件进流水账，初始余额不动，历史账目不受影响
     a2.balLog.push({ date: todayStr(), delta: Math.round((nv - bal) * 100) / 100 });
@@ -1352,6 +1354,8 @@ function renderAccIcons() {
       var v = parseFloat(oi.value);
       if (!isNaN(v)) opening = v;
     }
+    // 负债账户：余额应为负数（欠款）。用户填正数（欠款金额）→ 自动取负；填负数 → 保留原值。
+    if (accSheetState.kind === 'liability' && opening > 0) opening = -opening;
     var data = loadAll();
     if (!Array.isArray(data.accounts)) data.accounts = [];
     if (accSheetState.editingId) {

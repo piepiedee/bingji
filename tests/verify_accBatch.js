@@ -162,18 +162,20 @@ async function main() {
   checks.balInputClosed = await evalJs("!document.querySelector('.acc-bal-input')");
   checks.hintShown = await evalJs("!!document.querySelector('.acc-hint')");
 
-  // ---------- ③ 资产/负债 + ④ 币种：把 acc-3 设为负债 + HKD ----------
+  // ---------- ③ 资产/负债 + ④ 币种：把 acc-3 设为负债 + HKD + 初始余额 5000（应自动记为 -5000）----------
   await evalJs("openAccSheet('acc-3');");
   await sleep(300);
   checks.kindChipCount = await evalJs("document.querySelectorAll('#accKindRow .cur-chip').length");
   checks.curChipCount = await evalJs("document.querySelectorAll('#accCurRow .cur-chip').length");
   await evalJs("document.querySelector('#accKindRow .cur-chip[data-kind=\"liability\"]').click();");
   await evalJs("document.querySelector('#accCurRow .cur-chip[data-code=\"HKD\"]').click();");
+  await evalJs("(function(){var oi=document.getElementById('inputAccOpening');oi.value='5000';return 1;})()"); // 填正数 5000（欠款金额）
   await sleep(200);
   await evalJs("document.getElementById('btnAccSave').click();");
   await sleep(500);
   checks.kindSaved = await evalJs("accById(loadAll(),'acc-3').kind");
   checks.curSaved = await evalJs("accById(loadAll(),'acc-3').currency");
+  checks.liabOpeningNegated = await evalJs("accById(loadAll(),'acc-3').opening"); // 应为 -5000
   checks.liabTag = await evalJs("(function(){var r=document.querySelector('.acc-row[data-id=\"acc-3\"]');return r?{tag:!!r.querySelector('.acc-kind-tag'),cls:r.className.includes('liab')}:null;})()");
   // 账户行余额按账户币种显示（HK$）
   checks.rowBalHKD = await evalJs("(function(){var r=document.querySelector('.acc-row[data-id=\"acc-3\"] .acc-bal');return r?r.textContent.indexOf('HK$')>=0:null;})()");
@@ -189,6 +191,15 @@ async function main() {
   await shot('34_trail_currency');
   await evalJs("document.getElementById('btnTrailClose').click();");
   await sleep(300);
+
+  // ---------- ⑤ 负债账户余额校正：填正数 3000（欠款），应自动记为 -3000 ----------
+  await evalJs("(function(){var s=document.querySelector('.acc-row[data-id=\"acc-3\"] .acc-bal');s.click();return 1;})()");
+  await sleep(300);
+  await evalJs("(function(){var i=document.querySelector('.acc-bal-input');i.value='3000';return 1;})()"); // 填正数 3000
+  await evalJs("(function(){var i=document.querySelector('.acc-bal-input');i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));return 1;})()");
+  await sleep(500);
+  checks.balCorrectionNegated = await evalJs("accBalance(loadAll(),'acc-3')"); // 应为 -3000
+  await shot('35_liab_bal_correction');
 
   console.log(JSON.stringify({ checks, errors }, null, 2));
   ws.close();
