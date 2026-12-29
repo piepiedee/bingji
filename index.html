@@ -8,7 +8,7 @@
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="./assets/favicon.png" type="image/png">
   <!-- 版本号：每次发布新改动时手动 +1（格式：日期.当天第几版），手机端的「发现新版本」检查靠它 -->
-  <meta name="bingji-version" content="20261229.1">
+  <meta name="bingji-version" content="20261229.2">
   <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -261,8 +261,23 @@
         <label for="inputAccOpening">初始余额</label>
         <input type="number" id="inputAccOpening" placeholder="0，支持负数" step="0.01" inputmode="decimal">
       </div>
+      <div class="sheet-label">账户类型</div>
+      <div class="cur-row" id="accKindRow"></div>
       <div class="sheet-label">选个图标</div>
       <div class="icon-grid" id="accIconGrid"></div>
+    </section>
+
+    <!-- 账户流水账 半屏表单（audit trail） -->
+    <div class="sheet-mask" id="accTrailMask"></div>
+    <section class="sheet" id="accTrailSheet" aria-label="账户流水账" aria-hidden="true">
+      <div class="sheet-head">
+        <button class="sheet-cancel" id="btnTrailClose" type="button">关闭</button>
+        <div class="sheet-title-mini" id="accTrailTitle">流水账</div>
+        <button class="sheet-save" id="btnTrailEdit" type="button">✏️ 编辑</button>
+      </div>
+      <div class="trail-summary" id="trailSummary"></div>
+      <div class="trail-list" id="accTrailList"></div>
+      <button class="load-more-btn" id="btnTrailMore" type="button" hidden>加载更多</button>
     </section>
 
     <!-- 记账挂钩账户 选择半屏表单（叠在记一笔表单之上） -->

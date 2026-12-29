@@ -124,7 +124,8 @@ async function main() {
   await sleep(500);
   checks.newBalText = await evalJs("(function(){var s=document.querySelector('.acc-row .acc-bal[data-id=\"acc-2\"]');return s?s.textContent:null;})()");
   checks.newBalValue = await evalJs("accBalance(loadAll(),'acc-2')");
-  checks.openingDelta = await evalJs("accById(loadAll(),'acc-2').opening - " + JSON.stringify(openBefore));
+  checks.openingUnchanged = await evalJs("accById(loadAll(),'acc-2').opening === " + JSON.stringify(openBefore));
+  checks.balLogDelta = await evalJs("(function(){var l=accById(loadAll(),'acc-2').balLog||[];var e=l[l.length-1];return e?Math.round(e.delta*100)/100:null;})()");
   checks.inputGone = await evalJs("!document.querySelector('.acc-bal-input')");
   checks.toastShown = await evalJs("(function(){var t=document.querySelector('.toast');return t?{text:t.textContent.trim(),visible:getComputedStyle(t).opacity!=='0'||t.classList.contains('show')}:null;})()");
   await shot('21_bal_edit_saved');
@@ -148,13 +149,13 @@ async function main() {
 
   // 5. blur 保存 + 防重复（blur 与 Enter 连发只算一次差值）
   const bal3 = await evalJs("accBalance(loadAll(),'acc-2')");
-  const open3 = await evalJs("accById(loadAll(),'acc-2').opening");
+  const logLen3 = await evalJs("(accById(loadAll(),'acc-2').balLog||[]).length");
   await evalJs("document.querySelector('.acc-row .acc-bal[data-id=\"acc-2\"]').click();");
   await sleep(300);
   await evalJs("(function(){var i=document.querySelector('.acc-bal-input');var nv=" + (bal3 + 50) + ";i.value=String(Math.round(nv*100)/100);i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));i.dispatchEvent(new Event('blur'));return 1;})()");
   await sleep(500);
   checks.blurSavedOnce = await evalJs("Math.round((accBalance(loadAll(),'acc-2') - " + JSON.stringify(bal3) + ") * 100) / 100 === 50");
-  checks.blurOpeningOnce = await evalJs("Math.round((accById(loadAll(),'acc-2').opening - " + JSON.stringify(open3) + ") * 100) / 100 === 50");
+  checks.blurLogOnce = await evalJs("(function(){var l=accById(loadAll(),'acc-2').balLog||[];return l.length === " + (logLen3 + 1) + " && Math.round(l[l.length-1].delta*100)/100 === 50;})()");
 
   // 6. 记录总数没被编辑动过
   checks.recCount = await evalJs("loadAll().records.length");
