@@ -605,9 +605,9 @@ function renderMe() {
       '</div>' +
     '</div>' +
     '<div class="me-stats">' +
-      '<div class="me-stat"><div class="me-stat-num">🐟 ' + fish + '</div><div class="me-stat-label">小鱼干</div></div>' +
-      '<div class="me-stat"><div class="me-stat-num">🔥 ' + streak + '</div><div class="me-stat-label">连续打卡</div></div>' +
-      '<div class="me-stat"><div class="me-stat-num">📒 ' + data.records.length + '</div><div class="me-stat-label">账目</div></div>' +
+      '<div class="me-stat"><div class="me-stat-num">🐟 <span class="count-up" data-to="' + fish + '">0</span></div><div class="me-stat-label">小鱼干</div></div>' +
+      '<div class="me-stat"><div class="me-stat-num">🔥 <span class="count-up" data-to="' + streak + '">0</span></div><div class="me-stat-label">连续打卡</div></div>' +
+      '<div class="me-stat"><div class="me-stat-num">📒 <span class="count-up" data-to="' + data.records.length + '">0</span></div><div class="me-stat-label">账目</div></div>' +
     '</div>';
   list.innerHTML =
     '<div class="list-item" id="itemShop">🛍 小鱼干商店<span class="list-item-note">🐟 ' + fish + '</span></div>' +
@@ -616,10 +616,34 @@ function renderMe() {
     '<div class="list-item" id="itemAccounts">💳 我的账户<span class="list-item-note">' + (accountOn() ? accountsOf(data).length + ' 个' : '默认关闭 · 点我开启') + '</span></div>' +
     '<div class="list-item" id="itemBackup">💾 数据备份与恢复<span class="list-item-note">导出 / 导入</span></div>' +
     '<div class="list-item" id="itemTabIcons">🎨 图标管理<span class="list-item-note">自定义底栏</span></div>' +
-    '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.4</span>' +
+    '<div class="list-item" id="itemAbout">🐾 关于饼饼记<span class="list-item-note">v0.5</span>' +
     '<button class="mini-btn" id="btnCheatWaimai" type="button">🍱 点外卖 +100🐟</button>' +
     '</div>';
   wireMeItems();
+  countUpStats();
+}
+
+/* 数字滚动（借自 libraries.dev 的弹簧/滚动反馈理念，原生 rAF 实现）：
+   每次 renderMe 重画都把 .count-up 从 0 滚到 data-to；showPage('page-me') 会调 renderMe，
+   所以切到「我的」页必播；动画中途重画则自动掐掉旧一轮 */
+var _countUpRaf = null;
+function countUpStats() {
+  var nums = document.querySelectorAll('.me-stat-num .count-up');
+  if (!nums.length) return;
+  if (_countUpRaf) { cancelAnimationFrame(_countUpRaf); _countUpRaf = null; }
+  var start = null;
+  var DUR = 550;
+  function step(ts) {
+    if (start === null) start = ts;
+    var p = Math.min((ts - start) / DUR, 1);
+    var eased = 1 - Math.pow(1 - p, 3); /* ease-out cubic：快起慢收 */
+    for (var i = 0; i < nums.length; i++) {
+      var to = parseInt(nums[i].getAttribute('data-to'), 10) || 0;
+      nums[i].textContent = Math.round(to * eased);
+    }
+    if (p < 1) { _countUpRaf = requestAnimationFrame(step); } else { _countUpRaf = null; }
+  }
+  _countUpRaf = requestAnimationFrame(step);
 }
 
 function wireMeItems() {
@@ -1913,12 +1937,16 @@ function renderFlowCal(data, now, monthPrefix) {
 
 // ---------- 流水列表 ----------
 var flowWindowDays = 90; // 增量渲染窗口（天）：默认只渲染近 N 天，老账目点「加载更多」再看
+var flowStagger = true;  // 错峰入场开关：首次渲染和「加载更多」置 true，日常重绘不播动画
 function renderFlow() {
   var data = loadAll();
   var listEl = document.getElementById('flowList');
   var emptyEl = document.getElementById('flowEmpty');
   var summaryEl = document.getElementById('flowSummary');
   if (!listEl) return;
+  // 错峰入场：本轮是否播动画；读完立刻关开关，任何分支都不残留
+  var stagger = flowStagger;
+  flowStagger = false;
 
   var allRecords = data.records.slice().sort(function (a, b) {
     if (a.date === b.date) return (b.id > a.id) ? 1 : -1;
@@ -2009,6 +2037,7 @@ function renderFlow() {
   });
 
   var html = '';
+  var staggerIdx = 0; /* 错峰入场序号：跨日分组连续计，第 12 行起封顶（45ms×11≈0.5s） */
   groups.forEach(function (g) {
     var d = new Date(g.date + 'T00:00:00');
     var week = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][d.getDay()];
@@ -2026,7 +2055,9 @@ function renderFlow() {
       var label = isTr ? transferLabel(data, r) : catLabel(data, r);
       var sign = isTr ? '⇄ ' : (r.type === 'income' ? '+' : '-');
       var cls = isTr ? 'transfer' : (r.type === 'income' ? 'income' : 'expense');
-      html += '<div class="rec-swipe" data-id="' + r.id + '">' +
+      var swDelay = stagger ? ' style="animation-delay:' + Math.min(staggerIdx, 11) * 45 + 'ms"' : '';
+      staggerIdx++;
+      html += '<div class="rec-swipe' + (stagger ? ' stagger' : '') + '"' + swDelay + ' data-id="' + r.id + '">' +
               '<div class="rec-del-zone"><span class="del-zone-icon">🗑️</span>删除</div>' +
               '<button class="rec-row" type="button" data-id="' + r.id + '">' +
               '<span class="rec-icon">' + icon + '</span>' +
@@ -2056,6 +2087,7 @@ function bindLoadMore() {
   if (!lm) return;
   lm.addEventListener('click', function () {
     flowWindowDays += 90;
+    flowStagger = true; /* 扩窗重画 = 一批新行浮现，值得播一次入场 */
     renderFlow();
   });
 }
@@ -3310,7 +3342,20 @@ function openLetter() {
   var mask = document.getElementById('letterMask');
   if (!card || !mask) return;
   nickEl.textContent = localStorage.getItem(NICK_KEY) || '记账人';
-  body.textContent = letterOfDay();
+  // 按分句切开逐条淡入（.letter-line + animation-delay）：像信正在被一行行写出来
+  var text = letterOfDay();
+  var parts = [];
+  var buf = '';
+  for (var i = 0; i < text.length; i++) {
+    buf += text.charAt(i);
+    if ('，。；！？、'.indexOf(text.charAt(i)) !== -1) { parts.push(buf); buf = ''; }
+  }
+  if (buf) parts.push(buf);
+  var letterHtml = '';
+  for (var j = 0; j < parts.length; j++) {
+    letterHtml += '<span class="letter-line" style="animation-delay:' + (j * 180) + 'ms">' + escapeHtml(parts[j]) + '</span>';
+  }
+  body.innerHTML = letterHtml;
   mask.classList.add('open');
   card.classList.add('open');
   card.setAttribute('aria-hidden', 'false');

@@ -3,6 +3,22 @@
    重点留给"金额"和"记一笔"
    ==================================== */
 
+/* 可爱字体自托管：站酷快乐体（OFL 授权），只收实际用到的字，子集 4.3KB。
+   原先走 Google Fonts，国内手机加载不到 = 性格层从未送达；现在国内也稳 */
+@font-face {
+  font-family: "ZCOOL KuaiLe";
+  src: url("../assets/fonts/zcool-kuaile-subset.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* ────────── 设计系统刻度（全站只准用这些档，别再随手加档） ──────────
+   字号音阶（文字）：11 微说明 / 13 辅助 / 15 正文 / 17 强调 / 20 副标 / 24 标题 / 30 展示金额
+   图标刻度（emoji）：12 / 18 / 20 / 30 / 44
+   输入框固定 16px：iOS 聚焦小于 16px 会自动放大页面，这是功能性底线不是设计档
+   圆角三档：16px 卡片/弹窗 · 10px 小格/字段/可点行 · 999px 药丸/胶囊/开关
+   例外：图表柱/图例色点等数据图形按可视化需要自定圆角，不算 UI 档位
+   ------------------------------------------------------------- */
+
 :root {
   --bg: #FFF6E9;        /* 页面底：奶油白 */
   --card: #FFFFFF;
@@ -15,7 +31,14 @@
   --line: #F0E4D2;
   --danger-soft: #FBEAE8; /* 删除按钮按下底色 */
   --card-alt: #FFFCF5;    /* 小类行等微差底色 */
-  --radius: 14px;
+  --radius: 16px;         /* 卡片档圆角（圆角三档：16 卡片 / 10 小格 / 999 药丸） */
+  --on-primary: #FFFFFF;  /* 橘底上的白字（昼夜都是白，集中一处） */
+  --fab-grad: linear-gradient(160deg, #FFC46B 0%, #F5A623 55%, #E8834A 100%); /* 记一笔按钮橘渐变 */
+  --asset-grad: linear-gradient(135deg, #F5A623 0%, #F7BC5A 55%, #F9D18E 100%); /* 资产总览卡渐变 */
+  --mask: rgba(31, 26, 19, 0.45);   /* 遮罩统一（昼夜同色，暖黑不发灰） */
+  --toast-bg: rgba(63, 63, 70, 0.92);
+  --success: #7BC47F;     /* 商店「已拥有」绿描边 */
+  --shine: #FFD98A;       /* 称号流光的微光色（橘里透金） */
   /* 动效与层次令牌（审计 R1/R2）：统一的「手感」语言，避免各处各写各的 */
   --ease-out: cubic-bezier(0.22, 1, 0.36, 1);   /* 快出慢收，干净利落 */
   --ease-spring: cubic-bezier(0.34, 1.35, 0.64, 1); /* 轻微过冲，活泼不倒装 */
@@ -95,11 +118,7 @@ html::-webkit-scrollbar { display: none; }
   padding: 14px 20px 12px;
 }
 
-.topbar-title {
-  font-size: 22px;
-  font-weight: 700;
-  letter-spacing: 1px;
-}
+/* .topbar-title 只在下方「可爱字体」区定义一次（原先两处重复定义，字号互相打架） */
 
 /* 昼夜切换小圆钮（和演示按钮同款底子） */
 .icon-btn {
@@ -108,7 +127,7 @@ html::-webkit-scrollbar { display: none; }
   border-radius: 50%;
   width: 34px;
   height: 34px;
-  font-size: 16px;
+  font-size: 18px; /* 图标刻度 18 */
   line-height: 1;
   cursor: pointer;
   transition: background 0.2s, transform 0.15s;
@@ -120,7 +139,7 @@ html::-webkit-scrollbar { display: none; }
 .flip-cal {
   position: relative;
   padding: 3px 3px 2px;
-  border-radius: 10px;
+  border-radius: var(--radius); /* 卡片档 */
   background: var(--primary);
   box-shadow: var(--glow);
   user-select: none;
@@ -139,7 +158,7 @@ html::-webkit-scrollbar { display: none; }
   position: relative;
   height: 32px;
   background: var(--card);
-  border-radius: 6px;
+  border-radius: 10px; /* 小格档 */
   display: flex;
   align-items: center;
   justify-content: center;
@@ -149,7 +168,7 @@ html::-webkit-scrollbar { display: none; }
 .flip-month {
   min-width: 34px;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 11px; /* 微说明档 */
   font-weight: 700;
   color: var(--ink);
   white-space: nowrap;
@@ -159,7 +178,7 @@ html::-webkit-scrollbar { display: none; }
 .flip-day {
   min-width: 27px;
   padding: 0 4px;
-  font-size: 18px;
+  font-size: 20px; /* 副标档：翻历的日子是身份元素 */
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -171,7 +190,7 @@ html::-webkit-scrollbar { display: none; }
 .flip-week {
   min-width: 26px;
   padding: 0 4px;
-  font-size: 10px;
+  font-size: 11px; /* 微说明档 */
   font-weight: 700;
   color: var(--primary);
   letter-spacing: 1px;
@@ -205,7 +224,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 .empty-hint {
-  font-size: 14px;
+  font-size: 15px; /* 正文档 */
   color: var(--sub);
   line-height: 1.6;
 }
@@ -222,7 +241,7 @@ html::-webkit-scrollbar { display: none; }
   justify-content: space-between;
   align-items: center;
   padding: 16px 18px;
-  font-size: 16px;
+  font-size: 15px; /* 正文档 */
 }
 
 .list-item + .list-item { border-top: 1px solid var(--line); }
@@ -249,14 +268,14 @@ html::-webkit-scrollbar { display: none; }
   width: 40px;
   height: 40px;
   border-radius: 50%;
-  background: linear-gradient(160deg, #ffc46b 0%, #f5a623 55%, #e8834a 100%);
-  color: #fff;
-  font-size: 22px;
+  background: var(--fab-grad);
+  color: var(--on-primary);
+  font-size: 24px; /* 标题档 */
   font-weight: 600;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(245, 166, 35, 0.35);
+  box-shadow: var(--glow);
   transition: transform var(--dur-fast) var(--ease-out);
 }
 
@@ -265,7 +284,7 @@ html::-webkit-scrollbar { display: none; }
 .tab-add:focus-visible {
   outline: 3px solid var(--ink);
   outline-offset: 2px;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 /* ---------- 底部导航 ---------- */
@@ -301,9 +320,9 @@ html::-webkit-scrollbar { display: none; }
   transition: color var(--dur-fast) var(--ease-out);
 }
 
-/* 图标放大到 32px（原 27px ×1.2）+ 橘光晕：透明底栏上靠发光保持可读 */
+/* 图标放大到 30px（图标刻度）+ 橘光晕：透明底栏上靠发光保持可读 */
 .tab .tab-icon {
-  font-size: 32px;
+  font-size: 30px;
   line-height: 1.15;
   filter: drop-shadow(0 0 7px rgba(245, 166, 35, 0.55));
 }
@@ -332,9 +351,9 @@ html::-webkit-scrollbar { display: none; }
   left: 50%;
   bottom: 110px;
   transform: translateX(-50%) translateY(8px);
-  background: rgba(63, 63, 70, 0.92);
-  color: #fff;
-  font-size: 14px;
+  background: var(--toast-bg);
+  color: var(--on-primary);
+  font-size: 15px; /* 正文档 */
   padding: 10px 18px;
   border-radius: 999px;
   opacity: 0;
@@ -354,7 +373,7 @@ html::-webkit-scrollbar { display: none; }
 .sheet-mask {
   position: fixed;
   inset: 0;
-  background: rgba(58, 58, 64, 0.4);
+  background: var(--mask);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.25s;
@@ -378,7 +397,7 @@ html::-webkit-scrollbar { display: none; }
   max-width: 430px;
   z-index: 21;
   background: var(--card);
-  border-radius: 20px 20px 0 0;
+  border-radius: 16px 16px 0 0; /* 卡片档 */
   padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
   transition: bottom 0.3s var(--ease-out);
   max-height: 86%;
@@ -429,7 +448,7 @@ html::-webkit-scrollbar { display: none; }
   border: none;
   background: none;
   color: var(--sub);
-  font-size: 15px;
+  font-size: 15px; /* 正文档 */
   /* 固定行高锁高度：10+20+10=40px，与 .sheet-save 严格同高，不随字体加载漂移 */
   line-height: 20px;
   /* 中文可任意断行：nowrap + 不收缩，窄屏也绝不竖排（康宝 iPhone 截图 bug 根治） */
@@ -438,12 +457,21 @@ html::-webkit-scrollbar { display: none; }
   padding: 10px 4px;
   cursor: pointer;
   font-family: inherit;
+  position: relative;
+}
+
+/* 触控热区扩大（iOS HIG ≥44px）：视觉仍是 38×40，可点范围约 50×56，
+   用透明伪元素扩边，不改布局、不影响旁边按钮 */
+.sheet-cancel::after {
+  content: "";
+  position: absolute;
+  inset: -8px -6px;
 }
 
 .sheet-save {
   border: none;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-size: 15px;
   font-weight: 600;
   /* 固定行高锁高度：10+20+10=40px，与 .sheet-cancel 严格同高 */
@@ -495,7 +523,7 @@ html::-webkit-scrollbar { display: none; }
 
 .type-btn.active {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-weight: 600;
 }
 
@@ -509,7 +537,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 .amount-sign {
-  font-size: 22px;
+  font-size: 24px; /* 标题档 */
   font-weight: 700;
   color: var(--primary);
 }
@@ -518,7 +546,7 @@ html::-webkit-scrollbar { display: none; }
   border: none;
   outline: none;
   background: none;
-  font-size: 34px;
+  font-size: 30px; /* 展示档 */
   font-weight: 700;
   color: var(--ink);
   width: 100%;
@@ -552,12 +580,12 @@ html::-webkit-scrollbar { display: none; }
 .keypad .key-fn {
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 16px;
+  font-size: 15px; /* 正文档 */
 }
 
 .keypad .key-done {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-size: 15px;
   font-weight: 700;
   box-shadow: var(--glow);
@@ -565,7 +593,8 @@ html::-webkit-scrollbar { display: none; }
 
 .keypad .key:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
 
-.sheet-amount input::placeholder { color: var(--line); }
+/* 占位色用次要灰：原先 var(--line) 与卡片白底几乎同色，¥0.00 占位近乎隐形（评审 ⑤） */
+.sheet-amount input::placeholder { color: var(--sub); }
 
 /* 去掉数字输入框上下小箭头 */
 .sheet-amount input::-webkit-outer-spin-button,
@@ -574,12 +603,12 @@ html::-webkit-scrollbar { display: none; }
 
 /* 大类预算合计超总预算的软提醒条 */
 .budget-warn {
-  background: rgba(224, 92, 78, 0.08);
+  background: var(--danger-soft); /* 复用删除红软底 token，不再裸写 rgba */
   color: var(--expense);
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   line-height: 1.5;
   padding: 8px 10px;
-  border-radius: 8px;
+  border-radius: 10px; /* 小格档 */
   margin-bottom: 10px;
 }
 
@@ -657,7 +686,7 @@ html::-webkit-scrollbar { display: none; }
 .cat {
   border: none;
   background: var(--bg);
-  border-radius: 12px;
+  border-radius: 10px; /* 小格档 */
   padding: 5px 0 5px;
   display: flex;
   flex-direction: column;
@@ -669,7 +698,7 @@ html::-webkit-scrollbar { display: none; }
 
 .cat .cat-icon { font-size: 20px; line-height: 1; }
 
-.cat .cat-name { font-size: 12px; color: var(--ink); }
+.cat .cat-name { font-size: 13px; color: var(--ink); } /* 辅助档 */
 
 .cat.selected {
   background: var(--primary-soft);
@@ -684,7 +713,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 .sheet-row label {
-  font-size: 14px;
+  font-size: 15px; /* 正文档 */
   color: var(--sub);
   width: 40px;
   flex: none;
@@ -694,7 +723,7 @@ html::-webkit-scrollbar { display: none; }
   flex: 1;
   border: none;
   background: var(--bg);
-  border-radius: 10px;
+  border-radius: 10px; /* 小格档 */
   padding: 10px 12px;
   /* ≥16px：iOS 聚焦小于 16px 的输入框会自动放大屏幕，这是根治办法 */
   font-size: 16px;
@@ -712,7 +741,8 @@ html::-webkit-scrollbar { display: none; }
 
 .topbar-title {
   font-family: "ZCOOL KuaiLe", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
-  font-size: 24px;
+  font-size: 24px; /* 标题档：全站唯一出处（原先两处重复定义互相打架） */
+  font-weight: 700;
   letter-spacing: 2px;
   display: flex;
   align-items: center;
@@ -731,7 +761,7 @@ html::-webkit-scrollbar { display: none; }
   border-radius: 50%;
   width: 34px;
   height: 34px;
-  font-size: 17px;
+  font-size: 18px; /* 图标刻度 */
   line-height: 1;
   cursor: pointer;
   transition: background 0.2s, transform 0.15s;
@@ -749,9 +779,9 @@ html::-webkit-scrollbar { display: none; }
   background: var(--primary-soft);
   border: 1px dashed var(--primary);
   color: var(--ink);
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   line-height: 1.5;
-  border-radius: 10px;
+  border-radius: 10px; /* 小格档 */
   padding: 8px 12px;
 }
 
@@ -770,7 +800,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 .month-summary .sum-label {
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   color: var(--sub);
   margin-bottom: 4px;
 }
@@ -818,7 +848,7 @@ html::-webkit-scrollbar { display: none; }
   bottom: 0;
   width: 76px;
   background: var(--expense);
-  color: #fff;
+  color: var(--on-primary);
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -866,7 +896,7 @@ html::-webkit-scrollbar { display: none; }
 .rec-cat { font-size: 15px; font-weight: 600; }
 
 .rec-note {
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   color: var(--sub);
   margin-top: 2px;
   white-space: nowrap;
@@ -875,7 +905,7 @@ html::-webkit-scrollbar { display: none; }
 }
 
 .rec-amount {
-  font-size: 16px;
+  font-size: 17px; /* 强调档：金额是流水行的主角 */
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   flex: none;
@@ -923,9 +953,9 @@ button.amount-sign:active { transform: scale(0.9); }
 .transfer-info {
   margin: 8px 6px 0;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: var(--radius); /* 卡片档 */
   background: var(--bg);
-  font-size: 14px;
+  font-size: 15px; /* 正文档 */
   color: var(--ink);
   text-align: center;
 }
@@ -943,7 +973,7 @@ button.amount-sign:active { transform: scale(0.9); }
   width: 100%;
   border: 1.5px solid var(--line);
   background: var(--bg);
-  border-radius: 12px;
+  border-radius: 10px; /* 小格档 */
   padding: 10px 12px;
   font-size: 16px; /* ≥16px：防 iOS 聚焦自动放大（与 .sheet-row input 同规矩） */
   color: var(--ink);
@@ -959,7 +989,7 @@ button.amount-sign:active { transform: scale(0.9); }
   margin-top: 6px;
   background: var(--card);
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px; /* 小格档 */
   padding: 10px;
   box-shadow: var(--shadow-card);
 }
@@ -1016,10 +1046,10 @@ button.amount-sign:active { transform: scale(0.9); }
   margin: 12px auto 20px;
   padding: 12px;
   border: none;
-  border-radius: 14px;
+  border-radius: var(--radius); /* 卡片档 */
   background: var(--card);
   color: var(--primary);
-  font-size: 14px;
+  font-size: 15px; /* 正文档 */
   font-family: inherit;
   cursor: pointer;
   box-shadow: var(--shadow-card);
@@ -1073,13 +1103,13 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .subpage-title {
   font-family: "ZCOOL KuaiLe", "PingFang SC", "Microsoft YaHei", sans-serif;
-  font-size: 18px;
+  font-size: 20px; /* 副标档 */
   letter-spacing: 1px;
 }
 
 .subpage-hint {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   color: var(--sub);
 }
 
@@ -1112,7 +1142,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .cat-mgmt-name { font-size: 15px; flex: 1; }
 
 .cat-mgmt-subcount {
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   color: var(--sub);
   background: var(--bg);
   border-radius: 999px;
@@ -1127,7 +1157,7 @@ button.amount-sign:active { transform: scale(0.9); }
   font-size: 15px;
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 10px; /* 小格档 */
   cursor: pointer;
   color: var(--sub);
 }
@@ -1231,7 +1261,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .range-pill.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-weight: 600;
 }
 
@@ -1247,9 +1277,9 @@ button.amount-sign:active { transform: scale(0.9); }
   height: 24px;
   border: 1px solid var(--line);
   background: var(--card);
-  border-radius: 8px;
+  border-radius: 10px; /* 小格档 */
   color: var(--sub);
-  font-size: 14px;
+  font-size: 15px; /* 正文档 */
   line-height: 1;
   cursor: pointer;
 }
@@ -1257,7 +1287,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .year-btn:disabled { opacity: .35; cursor: default; }
 
 .year-label {
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   font-weight: 600;
   color: var(--ink);
   min-width: 44px;
@@ -1304,7 +1334,7 @@ button.amount-sign:active { transform: scale(0.9); }
   gap: 8px;
   font-size: 13px;
   cursor: pointer;
-  border-radius: 8px;
+  border-radius: 10px; /* 小格档 */
   padding: 3px 6px;
   margin: 0 -6px;
   transition: background .15s;
@@ -1358,7 +1388,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .sort-btn.active {
   background: var(--primary);
   border-color: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-weight: 600;
 }
 
@@ -1373,7 +1403,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .dd-row + .dd-row { border-top: 1px solid var(--line); }
 
-.dd-icon { font-size: 16px; line-height: 1; flex: none; }
+.dd-icon { font-size: 18px; line-height: 1; flex: none; } /* 图标刻度 */
 
 .dd-name {
   flex: 1;
@@ -1424,7 +1454,7 @@ button.amount-sign:active { transform: scale(0.9); }
   color: var(--ink);
 }
 
-.detail-empty { font-size: 12px; color: var(--sub); padding: 8px 0; }
+.detail-empty { font-size: 13px; color: var(--sub); padding: 8px 0; }
 
 .legend-dot {
   width: 10px;
@@ -1437,7 +1467,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .legend-pct {
   color: var(--sub);
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   width: 46px;
   text-align: right;
   font-variant-numeric: tabular-nums;
@@ -1499,7 +1529,7 @@ button.amount-sign:active { transform: scale(0.9); }
   justify-content: center;
   gap: 16px;
   margin-top: 10px;
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   color: var(--sub);
 }
 
@@ -1530,8 +1560,8 @@ button.amount-sign:active { transform: scale(0.9); }
   margin-top: 4px;
   border: none;
   background: var(--primary);
-  color: #fff;
-  font-size: 12px;
+  color: var(--on-primary);
+  font-size: 13px; /* 辅助档 */
   font-weight: 600;
   font-family: inherit;
   padding: 7px 14px;
@@ -1556,7 +1586,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .budget-stat + .budget-stat { border-left: 1px solid var(--line); }
 
 .budget-stat-num {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1574,7 +1604,7 @@ button.amount-sign:active { transform: scale(0.9); }
 }
 
 .budget-none-hint {
-  font-size: 12px;
+  font-size: 11px;
   color: var(--sub);
   line-height: 1.6;
   padding: 2px 4px 10px;
@@ -1582,7 +1612,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .cb-row {
   padding: 11px 4px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 
 .cb-row + .cb-row { border-top: 1px solid var(--line); }
@@ -1607,7 +1637,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .bs-icon { font-size: 18px; line-height: 1; flex: none; }
 
-.bs-name { flex: 1; font-size: 14px; color: var(--ink); }
+.bs-name { flex: 1; font-size: 15px; color: var(--ink); }
 
 .bs-input {
   width: 96px;
@@ -1626,7 +1656,7 @@ button.amount-sign:active { transform: scale(0.9); }
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
 .cb-icon { font-size: 18px; }
@@ -1635,7 +1665,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .cb-amts {
   margin-left: auto;
-  font-size: 12px;
+  font-size: 11px;
   color: var(--sub);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -1694,7 +1724,7 @@ button.amount-sign:active { transform: scale(0.9); }
 }
 
 .cal-hint {
-  font-size: 10px;
+  font-size: 11px;
   color: var(--sub);
   opacity: 0.7;
 }
@@ -1707,14 +1737,14 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .cal-dow {
   text-align: center;
-  font-size: 10px;
+  font-size: 11px;
   color: var(--sub);
   padding: 2px 0 4px;
 }
 
 .cal-cell {
   min-height: 42px;
-  border-radius: 8px;
+  border-radius: 10px;
   padding: 3px 1px 4px;
   text-align: center;
   cursor: pointer;
@@ -1741,7 +1771,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .cal-cell.today .cal-day {
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   font-weight: 700;
 }
 
@@ -1750,7 +1780,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .cal-cell.sel:not(.today) .cal-day { color: var(--primary); font-weight: 700; }
 
 .cal-amt {
-  font-size: 9px;
+  font-size: 11px;
   line-height: 1.25;
   font-variant-numeric: tabular-nums;
   max-width: 100%;
@@ -1797,7 +1827,7 @@ button.amount-sign:active { transform: scale(0.9); }
   position: absolute;
   right: -3px;
   bottom: -3px;
-  font-size: 11px;
+  font-size: 12px; /* 铅笔是图标，走图标档 */
   /* 所有铅笔统一朝左：水平镜像 ✏️ */
   transform: scaleX(-1);
   background: var(--card);
@@ -1823,7 +1853,7 @@ button.amount-sign:active { transform: scale(0.9); }
   border-radius: 999px;
   background: var(--primary-soft);
   color: var(--primary);
-  font-size: 12px;
+  font-size: 13px; /* 辅助档 */
   font-weight: 600;
   padding: 6px 12px;
   cursor: pointer;
@@ -1845,7 +1875,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .avatar-opt {
   font-size: 30px;
   border: 2px solid transparent;
-  border-radius: 14px;
+  border-radius: 10px;
   background: var(--card-alt);
   padding: 8px 0;
   cursor: pointer;
@@ -1854,7 +1884,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .avatar-opt.selected { border-color: var(--primary); background: var(--primary-soft); }
 
 .me-info { flex: 1; min-width: 0; }
-.me-hello { font-size: 16px; font-weight: 700; }
+.me-hello { font-size: 17px; font-weight: 700; }
 /* 称号流光：一道微光缓缓扫过，低调不抢眼 */
 .me-title {
   font-size: 13px;
@@ -1862,7 +1892,7 @@ button.amount-sign:active { transform: scale(0.9); }
   font-weight: 700;
   background: linear-gradient(105deg,
     var(--primary) 40%,
-    #FFD98A 50%,
+    var(--shine) 50%,
     var(--primary) 60%);
   background-size: 220% 100%;
   -webkit-background-clip: text;
@@ -1880,7 +1910,7 @@ button.amount-sign:active { transform: scale(0.9); }
   .me-title { animation: none; }
   .flip-cal { animation: none; }
 }
-.me-quip { font-size: 12px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
+.me-quip { font-size: 11px; color: var(--sub); margin-top: 6px; line-height: 1.5; }
 
 .me-stats {
   display: flex;
@@ -1892,7 +1922,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .me-stat { flex: 1; text-align: center; }
 .me-stat + .me-stat { border-left: 1px solid var(--line); }
-.me-stat-num { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.me-stat-num { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .me-stat-label { font-size: 11px; color: var(--sub); margin-top: 2px; }
 
 /* 可点击的列表项 */
@@ -1934,7 +1964,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .budget-hint {
   padding: 0 20px 20px;
-  font-size: 12px; color: var(--sub); line-height: 1.6;
+  font-size: 11px; color: var(--sub); line-height: 1.6;
 }
 
 /* ---------- 弹窗居中小标题（预算/备份/关于） ---------- */
@@ -1952,7 +1982,7 @@ button.amount-sign:active { transform: scale(0.9); }
   display: block; width: 100%;
   background: var(--card-alt);
   border: 1px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 14px 16px;
   margin-bottom: 10px;
   font-size: 15px; font-weight: 600;
@@ -1964,21 +1994,21 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .backup-btn small {
   display: block;
-  font-size: 12px; font-weight: 400;
+  font-size: 11px; font-weight: 400;
   color: var(--sub);
   margin-top: 4px;
 }
 
 .backup-btn:active { background: var(--primary-soft); }
 
-.backup-note { font-size: 12px; color: var(--sub); line-height: 1.6; margin-top: 4px; }
+.backup-note { font-size: 11px; color: var(--sub); line-height: 1.6; margin-top: 4px; }
 
 .about-body { padding: 8px 20px 24px; text-align: center; }
 .about-logo { font-size: 44px; }
 .about-name { font-size: 18px; font-weight: 700; margin-top: 6px; }
-.about-ver { font-size: 12px; color: var(--sub); font-weight: 400; }
+.about-ver { font-size: 11px; color: var(--sub); font-weight: 400; }
 .about-text { font-size: 13px; color: var(--ink); line-height: 1.7; margin-top: 12px; text-align: left; }
-.about-credit { color: var(--sub); font-size: 12px; }
+.about-credit { color: var(--sub); font-size: 11px; }
 
 /* 关于页：演示数据开关行 */
 .about-demo {
@@ -1986,7 +2016,7 @@ button.amount-sign:active { transform: scale(0.9); }
   align-items: center;
   gap: 10px;
   background: var(--bg);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 12px 14px;
   margin-top: 16px;
   text-align: left;
@@ -1995,11 +2025,11 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .about-demo:active { opacity: 0.8; }
 
-.about-demo-text { flex: 1; font-size: 14px; font-weight: 600; color: var(--ink); }
+.about-demo-text { flex: 1; font-size: 15px; font-weight: 600; color: var(--ink); }
 
 .about-demo-text small {
   display: block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 400;
   color: var(--sub);
   margin-top: 2px;
@@ -2034,7 +2064,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .confirm-mask {
   position: fixed;
   inset: 0;
-  background: rgba(31, 26, 19, 0.45);
+  background: var(--mask);
   opacity: 0;
   pointer-events: none;
   transition: opacity 0.2s;
@@ -2050,7 +2080,7 @@ button.amount-sign:active { transform: scale(0.9); }
   transform: translate(-50%, -50%) scale(0.92);
   width: min(300px, calc(100% - 48px));
   background: var(--card);
-  border-radius: 18px;
+  border-radius: var(--radius);
   padding: 22px 20px 16px;
   text-align: center;
   box-shadow: 0 12px 40px rgba(0, 0, 0, 0.18);
@@ -2066,10 +2096,10 @@ button.amount-sign:active { transform: scale(0.9); }
   transform: translate(-50%, -50%) scale(1);
 }
 
-.confirm-emoji { font-size: 34px; line-height: 1; }
+.confirm-emoji { font-size: 30px; line-height: 1; }
 
 .confirm-title {
-  font-size: 16px;
+  font-size: 17px;
   font-weight: 700;
   margin-top: 10px;
   color: var(--ink);
@@ -2089,7 +2119,7 @@ button.amount-sign:active { transform: scale(0.9); }
   border: none;
   border-radius: 10px;
   padding: 10px 0;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
   font-family: inherit;
@@ -2101,14 +2131,14 @@ button.amount-sign:active { transform: scale(0.9); }
   border: 1px solid var(--line);
 }
 
-.confirm-ok { background: var(--expense); color: #fff; }
+.confirm-ok { background: var(--expense); color: var(--on-primary); }
 .confirm-ok:active { transform: scale(0.97); }
 
 /* ---------- 饼饼的今日来信（每天第一次打开的小纸条） ---------- */
 .letter-mask {
   position: fixed;
   inset: 0;
-  background: rgba(31, 26, 19, 0.5);
+  background: var(--mask);
   z-index: 30;
   opacity: 0;
   pointer-events: none;
@@ -2161,7 +2191,7 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .letter-body {
   margin-top: 10px;
-  font-size: 14px;
+  font-size: 15px;
   line-height: 1.9;
   color: var(--ink);
   min-height: 80px;
@@ -2173,10 +2203,10 @@ button.amount-sign:active { transform: scale(0.9); }
   margin-top: 14px;
   width: 100%;
   border: none;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--primary);
-  color: #fff;
-  font-size: 14px;
+  color: var(--on-primary);
+  font-size: 15px;
   font-weight: 600;
   font-family: inherit;
   padding: 10px 0;
@@ -2188,14 +2218,14 @@ button.amount-sign:active { transform: scale(0.9); }
 .letter-btn:active { transform: scale(0.97); }
 
 /* ---------- 图标管理：自定义底栏图标 ---------- */
-.tab-icon-hint { margin: 4px 0 10px; font-size: 12px; color: var(--sub); }
+.tab-icon-hint { margin: 4px 0 10px; font-size: 11px; color: var(--sub); }
 
 .tab-slot-list { display: flex; gap: 8px; margin-bottom: 12px; }
 
 .tab-slot {
   flex: 1;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-alt);
   cursor: pointer;
   display: flex;
@@ -2223,7 +2253,7 @@ button.amount-sign:active { transform: scale(0.9); }
   flex: 1;
   min-width: 0;
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--card-alt);
   padding: 10px 12px;
   font-size: 16px; /* ≥16px：防 iOS 聚焦自动放大 */
@@ -2237,11 +2267,11 @@ button.amount-sign:active { transform: scale(0.9); }
 
 .tab-icon-use {
   border: none;
-  border-radius: 12px;
+  border-radius: 10px;
   background: var(--primary);
-  color: #fff;
+  color: var(--on-primary);
   padding: 10px 16px;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   font-family: inherit;
   cursor: pointer;
@@ -2297,9 +2327,9 @@ button.amount-sign:active { transform: scale(0.9); }
 .acc-edit, .acc-del {
   background: none;
   border: none;
-  font-size: 16px;
+  font-size: 18px; /* 图标档（✏️🗑️ 是 emoji） */
   padding: 6px;
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   line-height: 1;
 }
@@ -2319,7 +2349,7 @@ button.amount-sign:active { transform: scale(0.9); }
   cursor: pointer;
   padding: 4px 6px;
   margin: -4px -6px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .acc-bal:active { background: var(--primary-soft); }
 .acc-bal.neg { color: var(--expense); }
@@ -2327,20 +2357,20 @@ button.amount-sign:active { transform: scale(0.9); }
 .acc-bal-input {
   flex-shrink: 0;
   width: 96px;
-  font-size: 15px;
+  font-size: 16px; /* ≥16px：防 iOS 聚焦自动放大（它是真输入框，同其他输入一个规矩） */
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink);
   text-align: right;
   padding: 4px 8px;
   border: 1.5px dashed var(--primary);
-  border-radius: 8px;
+  border-radius: 10px;
   background: var(--bg);
 }
 .acc-bal-input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
 
 /* 账户页拖拽提示行 */
-.acc-hint { margin: 10px 6px 0; font-size: 12px; color: var(--sub); text-align: center; }
+.acc-hint { margin: 10px 6px 0; font-size: 11px; color: var(--sub); text-align: center; }
 
 /* 账户拖动手柄 + 拖拽视觉 */
 .acc-grip {
@@ -2349,26 +2379,26 @@ button.amount-sign:active { transform: scale(0.9); }
   touch-action: none; /* 手柄上触摸不触发页面滚动，留给拖拽 */
   padding: 6px;
   margin: -6px;
-  border-radius: 8px;
+  border-radius: 10px;
   transition: background 0.15s, transform 0.15s;
 }
 .acc-grip:active { cursor: grabbing; background: var(--primary-soft); transform: scale(1.08); }
 .drag-hole {
-  border-radius: 12px;
+  border-radius: 10px;
   border: 2px dashed var(--primary);
   background: var(--primary-soft);
 }
 .drag-lift {
   box-shadow: 0 10px 28px rgba(0, 0, 0, 0.22);
   opacity: 0.96;
-  border-radius: 12px;
+  border-radius: 10px;
 }
 
 /* 负债账户标签 */
 .acc-kind-tag {
   margin-left: 6px;
   padding: 2px 7px;
-  font-size: 10px;
+  font-size: 11px;
   font-weight: 600;
   border-radius: 999px;
   border: 1px solid var(--expense);
@@ -2388,9 +2418,9 @@ button.amount-sign:active { transform: scale(0.9); }
 }
 .trail-sum-icon { font-size: 24px; flex-shrink: 0; }
 .trail-sum-info { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
-.trail-sum-info b { font-size: 14px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.trail-sum-info b { font-size: 15px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .trail-sum-info small { font-size: 11px; color: var(--sub); }
-.trail-sum-bal { font-size: 16px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); flex-shrink: 0; }
+.trail-sum-bal { font-size: 17px; font-weight: 700; font-variant-numeric: tabular-nums; color: var(--ink); flex-shrink: 0; }
 .trail-sum-bal.neg { color: var(--expense); }
 .trail-list { max-height: 44vh; overflow-y: auto; display: flex; flex-direction: column; padding: 0 6px 8px; }
 .trail-row {
@@ -2398,29 +2428,29 @@ button.amount-sign:active { transform: scale(0.9); }
   align-items: center;
   gap: 8px;
   padding: 8px 2px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .trail-row + .trail-row { border-top: 1px dashed var(--primary-soft); }
-.trail-date { flex-shrink: 0; font-size: 10px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.trail-date { flex-shrink: 0; font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; }
 .trail-label { flex: 1; font-size: 13px; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .trail-label small { margin-left: 6px; font-size: 11px; color: var(--sub); }
 .trail-amt { flex-shrink: 0; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .trail-amt.in { color: var(--income); }
 .trail-amt.out { color: var(--expense); }
 .trail-amt.neu { color: var(--sub); }
-.trail-run { flex-shrink: 0; min-width: 70px; text-align: right; font-size: 12px; color: var(--sub); font-variant-numeric: tabular-nums; }
+.trail-run { flex-shrink: 0; min-width: 70px; text-align: right; font-size: 11px; color: var(--sub); font-variant-numeric: tabular-nums; }
 
 /* 资产总览卡片（账户页顶部） */
 .asset-summary {
-  background: linear-gradient(135deg, #f5a623 0%, #f7bc5a 55%, #f9d18e 100%);
+  background: var(--asset-grad);
   border-radius: var(--radius);
   padding: 18px 18px 14px;
   margin-bottom: 12px;
-  color: #fff;
+  color: var(--on-primary);
   box-shadow: var(--glow);
 }
 .asset-total-label {
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 600;
   opacity: 0.9;
   letter-spacing: 1px;
@@ -2447,7 +2477,7 @@ button.amount-sign:active { transform: scale(0.9); }
   display: flex;
   gap: 8px;
   background: rgba(255, 255, 255, 0.18);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 8px 10px;
 }
 .asset-month-item {
@@ -2462,7 +2492,7 @@ button.amount-sign:active { transform: scale(0.9); }
   opacity: 0.9;
 }
 .asset-month-item b {
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -2488,7 +2518,7 @@ button.amount-sign:active { transform: scale(0.9); }
   width: 18px;
   height: 18px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--on-primary);
   box-shadow: 0 1px 3px rgba(0,0,0,0.2);
   transition: transform 0.2s;
 }
@@ -2512,7 +2542,7 @@ button.amount-sign:active { transform: scale(0.9); }
   padding: 8px 14px;
   background: var(--card-alt);
   border: 1.5px solid var(--line);
-  border-radius: 12px;
+  border-radius: 10px;
   cursor: pointer;
   font-family: inherit;
   text-align: left;
@@ -2531,7 +2561,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .acc-pick-hint {
   text-align: center;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 11px;
   padding: 10px 16px 18px;
 }
 
@@ -2551,7 +2581,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .shop-tab {
   flex: 1;
   border: none;
-  background: var(--card-alt, #f6f1e7);
+  background: var(--card-alt);
   color: var(--sub);
   font-size: 13px;
   font-weight: 600;
@@ -2574,14 +2604,14 @@ button.amount-sign:active { transform: scale(0.9); }
 .shop-item {
   background: var(--card);
   border: 1.5px solid var(--line);
-  border-radius: var(--radius, 14px);
+  border-radius: var(--radius);
   padding: 14px 10px 12px;
   text-align: center;
   transition: border-color 0.15s ease;
 }
-.shop-item.owned { border-color: #7bc47f; }
+.shop-item.owned { border-color: var(--success); }
 .shop-item.equipped { border-color: var(--primary); }
-.shop-item-icon { font-size: 34px; line-height: 1.2; }
+.shop-item-icon { font-size: 30px; line-height: 1.2; }
 .shop-item-name {
   font-size: 13px;
   font-weight: 600;
@@ -2590,8 +2620,8 @@ button.amount-sign:active { transform: scale(0.9); }
 .shop-btn {
   border: none;
   background: var(--primary);
-  color: #fff;
-  font-size: 12px;
+  color: var(--on-primary);
+  font-size: 13px; /* 辅助档 */
   font-weight: 700;
   padding: 6px 14px;
   border-radius: 999px;
@@ -2600,7 +2630,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .shop-btn:active { transform: scale(0.96); }
 .shop-status {
   display: inline-block;
-  font-size: 12px;
+  font-size: 11px;
   font-weight: 700;
   padding: 6px 14px;
   border-radius: 999px;
@@ -2612,7 +2642,7 @@ button.amount-sign:active { transform: scale(0.9); }
 .shop-hint {
   text-align: center;
   color: var(--sub);
-  font-size: 12px;
+  font-size: 11px;
   padding: 6px 16px 18px;
 }
 
@@ -2649,7 +2679,7 @@ button.amount-sign:active { transform: scale(0.9); }
   display: flex;
   align-items: baseline;
   gap: 10px;
-  background: var(--card-alt, #f6f1e7);
+  background: var(--card-alt);
   border-radius: 10px;
   padding: 10px 12px;
 }
@@ -2718,3 +2748,23 @@ button.amount-sign:active { transform: scale(0.9); }
 .cat-op[data-act="edit"] {
   transform: scaleX(-1);
 }
+
+/* ---------- 借来的微交互（2026-01 设计评估采纳，全部原生实现、不引库） ----------
+   ① 流水行错峰入场：首次渲染和点「加载更多」时行逐条浮现（JS 加 .stagger + animation-delay）；
+      保存/删除/切页的日常重绘不播，天天用不会觉得慢
+   ② 数字滚动：「我的」页三统计从 0 滚上去（JS countUpStats，配游戏化气质）
+   ③ 来信逐行淡入：饼饼的来信按分句依次浮现，像信正在被写出来 */
+@keyframes recIn {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* 动 .rec-swipe 外层而非内层 .rec-row：左滑删除的位移 transform 挂在 .rec-row 上，
+   动画 fill-mode 若压住它的 transform 会盖掉滑动 */
+.rec-swipe.stagger { animation: recIn 0.35s var(--ease-out) both; }
+
+@keyframes letterFade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+/* 分句是 inline 元素，transform 对 inline 不生效，只动透明度 */
+.letter-line { animation: letterFade 0.45s var(--ease-out) both; }
