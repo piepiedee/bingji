@@ -2316,7 +2316,38 @@ function renderCurRow() {
   });
 }
 
-// 新建转账：转出/转入账户选择条（账户 chip 横排，点选高亮）
+// ---------- 新建转账：转出/转入账户下拉（可检索） ----------
+// 每个下拉 = 触发按钮（显示已选账户）+ 展开面板（搜索框 + 账户列表，实时过滤）
+function tfSelectHtml(side, label, selectedId, accs) {
+  var data = loadAll();
+  var sel = selectedId ? accById(data, selectedId) : null;
+  var valText = sel ? (sel.icon + ' ' + escapeHtml(sel.name)) : '选择账户';
+  var opts = accs.map(function (a) {
+    var isSel = selectedId === a.id;
+    return '<button type="button" class="tf-option' + (isSel ? ' selected' : '') + '" data-id="' + a.id + '" data-name="' + escapeHtml(a.name) + '">' +
+      '<span class="tf-opt-icon" aria-hidden="true">' + a.icon + '</span>' +
+      '<span class="tf-opt-name">' + escapeHtml(a.name) + '</span>' +
+      (isSel ? '<span class="tf-opt-check" aria-hidden="true">✓</span>' : '') +
+      '</button>';
+  }).join('');
+  return '<div class="tf-select" data-side="' + side + '">' +
+    '<div class="tf-select-label">' + label + '</div>' +
+    '<button type="button" class="tf-trigger" data-side="' + side + '">' +
+      '<span class="tf-trigger-val">' + valText + '</span>' +
+      '<span class="tf-trigger-arrow" aria-hidden="true">▾</span>' +
+    '</button>' +
+    '<div class="tf-panel" hidden>' +
+      '<input type="text" class="tf-search" placeholder="搜索账户名…" autocomplete="off">' +
+      '<div class="tf-options">' + opts + '</div>' +
+      '<p class="tf-nohit" hidden>没有匹配的账户</p>' +
+    '</div>' +
+  '</div>';
+}
+
+function closeTfPanels(box) {
+  box.querySelectorAll('.tf-panel').forEach(function (p) { p.hidden = true; });
+}
+
 function renderTransferPick() {
   var box = document.getElementById('transferPick');
   if (!box) return;
@@ -2326,22 +2357,50 @@ function renderTransferPick() {
     box.innerHTML = '<p class="acc-pick-empty">还没有账户，先去「我的 → 我的账户」加两个吧～</p>';
     return;
   }
-  var html = '<div class="sheet-label">转出账户（钱从哪来）</div><div class="tf-row">' +
-    accs.map(function (a) {
-      return '<button type="button" class="cur-chip' + (sheetState.transferFrom === a.id ? ' selected' : '') + '" data-id="' + a.id + '">' + a.icon + ' ' + escapeHtml(a.name) + '</button>';
-    }).join('') + '</div>' +
-    '<div class="sheet-label">转入账户（钱到哪去）</div><div class="tf-row">' +
-    accs.map(function (a) {
-      return '<button type="button" class="cur-chip' + (sheetState.transferTo === a.id ? ' selected' : '') + '" data-id="' + a.id + '">' + a.icon + ' ' + escapeHtml(a.name) + '</button>';
-    }).join('') + '</div>';
-  box.innerHTML = html;
-  var fromRow = box.querySelectorAll('.tf-row')[0];
-  var toRow = box.querySelectorAll('.tf-row')[1];
-  if (fromRow) fromRow.querySelectorAll('.cur-chip').forEach(function (b) {
-    b.addEventListener('click', function () { sheetState.transferFrom = b.getAttribute('data-id'); renderTransferPick(); });
+  box.innerHTML =
+    tfSelectHtml('from', '转出账户（钱从哪来）', sheetState.transferFrom, accs) +
+    tfSelectHtml('to', '转入账户（钱到哪去）', sheetState.transferTo, accs);
+
+  // 触发按钮：展开 / 收起下拉（展开时自动聚焦搜索框）
+  box.querySelectorAll('.tf-trigger').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var side = btn.getAttribute('data-side');
+      var wrap = btn.closest('.tf-select');
+      var panel = wrap.querySelector('.tf-panel');
+      var wasOpen = !panel.hidden;
+      closeTfPanels(box); // 先收起所有下拉
+      if (!wasOpen) {
+        panel.hidden = false;
+        var si = panel.querySelector('.tf-search');
+        if (si) { si.value = ''; si.focus(); }
+      }
+    });
   });
-  if (toRow) toRow.querySelectorAll('.cur-chip').forEach(function (b) {
-    b.addEventListener('click', function () { sheetState.transferTo = b.getAttribute('data-id'); renderTransferPick(); });
+  // 选项：选中该账户 + 收起下拉（重建以更新触发按钮文字）
+  box.querySelectorAll('.tf-option').forEach(function (b) {
+    b.addEventListener('click', function () {
+      var side = b.closest('.tf-select').getAttribute('data-side');
+      var id = b.getAttribute('data-id');
+      if (side === 'from') sheetState.transferFrom = id;
+      else sheetState.transferTo = id;
+      renderTransferPick();
+    });
+  });
+  // 搜索框：实时过滤账户列表（就地显隐，不重建，保留输入焦点）
+  box.querySelectorAll('.tf-search').forEach(function (inp) {
+    inp.addEventListener('input', function () {
+      var wrap = inp.closest('.tf-select');
+      var q = inp.value.trim().toLowerCase();
+      var shown = 0;
+      wrap.querySelectorAll('.tf-option').forEach(function (o) {
+        var name = (o.getAttribute('data-name') || '').toLowerCase();
+        var hit = !q || name.indexOf(q) !== -1;
+        o.hidden = !hit;
+        if (hit) shown++;
+      });
+      var nohit = wrap.querySelector('.tf-nohit');
+      if (nohit) nohit.hidden = shown > 0;
+    });
   });
 }
 

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * 饼饼记 · 新建转账验证 tests/verify_transfer.js
- * 验证记一笔弹层「转账」类型：账户选择条、校验提示、保存后余额挪账、流水显示、编辑已有转账
+ * 验证记一笔弹层「转账」类型：账户可检索下拉（展开/搜索过滤/选中）、校验提示、保存后余额挪账、流水显示、编辑已有转账
  * 用法：node tests/verify_transfer.js
  */
 'use strict';
@@ -103,6 +103,15 @@ async function main() {
   };
   const toastText = async () => await evalJs("(function(){var t=document.querySelector('.toast');return t?t.textContent.trim():null;})()");
 
+  // 转账下拉助手：点触发按钮展开某侧下拉 → 点目标账户选项（选中后自动收起并重建）
+  const tfPick = async (side, accId) => {
+    await evalJs(`(function(){var w=document.querySelector('#transferPick .tf-select[data-side="${side}"]');if(!w)return 0;w.querySelector('.tf-trigger').click();return 1;})()`);
+    await sleep(250);
+    const ok = await evalJs(`(function(){var o=document.querySelector('#transferPick .tf-select[data-side="${side}"] .tf-option[data-id="${accId}"]');if(!o)return 0;o.click();return 1;})()`);
+    await sleep(250);
+    return ok === 1;
+  };
+
   const checks = {};
   await cdp.send('Page.navigate', { url: BASE + '/index.html#account' });
   await sleep(2500);
@@ -117,10 +126,23 @@ async function main() {
   // 1. 点转账类型 → 账户选择条出现，分类区/账户按钮隐藏
   await evalJs("document.querySelector('#sheet .type-btn[data-type=\"transfer\"]').click();");
   await sleep(400);
-  checks.transferPickVisible = await evalJs("(function(){var p=document.getElementById('transferPick');return p?{hidden:!!p.hidden,rows:p.querySelectorAll('.tf-row').length,chips:p.querySelectorAll('.cur-chip').length}:null;})()");
+  checks.transferPickVisible = await evalJs("(function(){var p=document.getElementById('transferPick');return p?{hidden:!!p.hidden,selects:p.querySelectorAll('.tf-select').length,triggers:p.querySelectorAll('.tf-trigger').length,options:p.querySelectorAll('.tf-option').length}:null;})()");
   checks.catsHidden = await evalJs("(function(){var g=document.getElementById('catGrid');return g?getComputedStyle(g).display==='none':null;})()");
   checks.accBtnHidden = await evalJs("(function(){var b=document.getElementById('btnSheetAcc');return b?!!b.hidden:null;})()");
   await shot('41_transfer_pick');
+
+  // 1b. 搜索过滤：转出下拉展开 → 搜「微信」只剩微信；清空恢复全部；再收起
+  await evalJs("(function(){var w=document.querySelector('#transferPick .tf-select[data-side=\"from\"]');w.querySelector('.tf-trigger').click();return 1;})()");
+  await sleep(250);
+  await evalJs("(function(){var i=document.querySelector('#transferPick .tf-select[data-side=\"from\"] .tf-search');i.value='微信';i.dispatchEvent(new Event('input'));return 1;})()");
+  await sleep(200);
+  checks.searchFiltered = await evalJs("(function(){var vis=[].filter.call(document.querySelectorAll('#transferPick .tf-select[data-side=\"from\"] .tf-option'),function(o){return !o.hidden;}).map(function(o){return o.getAttribute('data-id');});return vis.length===1&&vis[0]==='acc-2';})()");
+  await shot('41b_transfer_search');
+  await evalJs("(function(){var i=document.querySelector('#transferPick .tf-select[data-side=\"from\"] .tf-search');i.value='';i.dispatchEvent(new Event('input'));return 1;})()");
+  await sleep(200);
+  checks.searchCleared = await evalJs("(function(){return document.querySelectorAll('#transferPick .tf-select[data-side=\"from\"] .tf-option:not([hidden])').length===3;})()");
+  await evalJs("(function(){var w=document.querySelector('#transferPick .tf-select[data-side=\"from\"]');w.querySelector('.tf-trigger').click();return 1;})()"); // 收起，恢复初始状态
+  await sleep(200);
 
   // 2. 没选账户就保存（金额已填）→ 提示选账户，记录数不变
   const recBefore = await evalJs("loadAll().records.length");
@@ -131,8 +153,8 @@ async function main() {
   checks.noAccRecUnchanged = await evalJs("loadAll().records.length === " + recBefore);
 
   // 3. 转出=转入 同一账户 → 提示
-  await evalJs("(function(){var rows=document.querySelectorAll('#transferPick .tf-row');rows[0].querySelectorAll('.cur-chip')[0].click();rows[1].querySelectorAll('.cur-chip')[0].click();return 1;})()");
-  await sleep(300);
+  const samePicks = (await tfPick('from', 'acc-1')) && (await tfPick('to', 'acc-1'));
+  checks.sameAccPicked = samePicks;
   await evalJs("document.getElementById('btnSave').click();");
   await sleep(400);
   checks.sameAccToast = await evalJs("(function(){var t=document.querySelector('.toast');return t?t.textContent.includes('同一个账户'):null;})()");
@@ -140,8 +162,8 @@ async function main() {
   // 4. 选 工资卡(acc-1) → 微信(acc-2)，金额 500，保存
   const bal1Before = await evalJs("accBalance(loadAll(),'acc-1')");
   const bal2Before = await evalJs("accBalance(loadAll(),'acc-2')");
-  await evalJs("(function(){var rows=document.querySelectorAll('#transferPick .tf-row');rows[0].querySelectorAll('.cur-chip')[0].click();rows[1].querySelectorAll('.cur-chip')[1].click();return 1;})()");
-  await sleep(300);
+  const realPicks = (await tfPick('from', 'acc-1')) && (await tfPick('to', 'acc-2'));
+  checks.realPicks = realPicks;
   await evalJs("document.getElementById('inputAmount').value='500';document.getElementById('btnSave').click();");
   await sleep(500);
   checks.saveToast = await toastText();
