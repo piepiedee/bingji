@@ -8,12 +8,12 @@
   <link rel="icon" href="./assets/favicon.svg" type="image/svg+xml">
   <link rel="alternate icon" href="./assets/favicon.png" type="image/png">
   <!-- 版本号：每次发布新改动时手动 +1（格式：日期.当天第几版），手机端的「发现新版本」检查靠它 -->
-  <meta name="bingji-version" content="20261229.3">
+  <meta name="bingji-version" content="20261229.4">
   <!-- 可爱字体：站酷快乐体（加载失败时自动回落到系统字体，不影响使用） -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/style.css?v=20261229.3">
+  <link rel="stylesheet" href="./css/style.css?v=20261229.4">
 </head>
 <body>
   <div class="app">
@@ -148,6 +148,7 @@
         <div class="type-toggle" aria-label="收支类型">
           <button class="type-btn active" data-type="expense" type="button"><span class="type-ico" aria-hidden="true">💸</span>支出</button>
           <button class="type-btn" data-type="income" type="button"><span class="type-ico" aria-hidden="true">💰</span>收入</button>
+          <button class="type-btn" data-type="transfer" type="button" id="btnTypeTransfer" hidden><span class="type-ico" aria-hidden="true">🔄</span>转账</button>
         </div>
         <button class="sheet-save" id="btnSave" type="button">保存</button>
       </div>
@@ -158,6 +159,7 @@
       </div>
       <div class="cur-row" id="curRow" hidden></div>
       <div class="transfer-info" id="transferInfo" hidden></div>
+      <div class="transfer-pick" id="transferPick" hidden></div>
       <div class="sheet-label-row">
         <div class="sheet-label">选择分类</div>
         <button class="cat-mgmt-link" id="btnCatMgmtFromSheet" type="button">⚙️ 管理分类</button>
@@ -419,6 +421,6 @@
     <div class="toast" id="toast" role="status"></div>
 
   </div>
-  <script src="./js/app.js?v=20261229.3"></script>
+  <script src="./js/app.js?v=20261229.4"></script>
 </body>
 </html>

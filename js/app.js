@@ -2183,7 +2183,9 @@ var sheetState = {
   selectedSubId: null,
   selectedAccountId: null,
   currency: 'CNY',      // 当前币种（导入的外币记录会带过来）
-  transferMode: false   // 转账记录只读模式：不能改类型/分类
+  transferMode: false,  // 转账记录只读模式：不能改类型/分类
+  transferFrom: null,   // 新建转账：转出账户 id
+  transferTo: null      // 新建转账：转入账户 id
 };
 
 function openSheet(record) {
@@ -2221,6 +2223,8 @@ function openSheet(record) {
     sheetState.currentType = 'expense';
     sheetState.selectedTopId = null;
     sheetState.selectedSubId = null;
+    sheetState.transferFrom = null;
+    sheetState.transferTo = null;
     // 智能预选：上次用的分类直接帮你选好
     var lastCatId = localStorage.getItem(LASTCAT_KEY);
     if (lastCatId) {
@@ -2265,14 +2269,21 @@ function syncSheetCurUI() {
     var c = curByCode(sheetState.currency);
     signBtn.textContent = c ? c.symbol : '¥';
   }
-  var tr = sheetState.transferMode;
-  if (typeToggle) typeToggle.style.display = tr ? 'none' : '';
-  if (labelRow) labelRow.style.display = tr ? 'none' : '';
-  if (catGrid) catGrid.style.display = tr ? 'none' : '';
-  if (catDots) catDots.style.display = tr ? 'none' : '';
-  if (accBtn && tr) accBtn.hidden = true;
+  var trEdit = sheetState.transferMode;                                   // 编辑已有转账（只读类型）
+  var trCreate = !sheetState.editingId && sheetState.currentType === 'transfer'; // 新建转账
+  var hideCats = trEdit || trCreate;
+  if (typeToggle) typeToggle.style.display = trEdit ? 'none' : '';
+  if (labelRow) labelRow.style.display = hideCats ? 'none' : '';
+  if (catGrid) catGrid.style.display = hideCats ? 'none' : '';
+  if (catDots) catDots.style.display = hideCats ? 'none' : '';
+  if (accBtn) accBtn.hidden = hideCats || !accountOn();
+  var transferPick = document.getElementById('transferPick');
+  if (transferPick) {
+    if (trCreate) { transferPick.hidden = false; renderTransferPick(); }
+    else { transferPick.hidden = true; transferPick.innerHTML = ''; }
+  }
   if (trInfo) {
-    if (tr) {
+    if (trEdit) {
       var data = loadAll();
       var rec = null;
       data.records.forEach(function (r) { if (r.id === sheetState.editingId) rec = r; });
@@ -2305,6 +2316,35 @@ function renderCurRow() {
   });
 }
 
+// 新建转账：转出/转入账户选择条（账户 chip 横排，点选高亮）
+function renderTransferPick() {
+  var box = document.getElementById('transferPick');
+  if (!box) return;
+  var data = loadAll();
+  var accs = accountsOf(data);
+  if (!accs.length) {
+    box.innerHTML = '<p class="acc-pick-empty">还没有账户，先去「我的 → 我的账户」加两个吧～</p>';
+    return;
+  }
+  var html = '<div class="sheet-label">转出账户（钱从哪来）</div><div class="tf-row">' +
+    accs.map(function (a) {
+      return '<button type="button" class="cur-chip' + (sheetState.transferFrom === a.id ? ' selected' : '') + '" data-id="' + a.id + '">' + a.icon + ' ' + escapeHtml(a.name) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="sheet-label">转入账户（钱到哪去）</div><div class="tf-row">' +
+    accs.map(function (a) {
+      return '<button type="button" class="cur-chip' + (sheetState.transferTo === a.id ? ' selected' : '') + '" data-id="' + a.id + '">' + a.icon + ' ' + escapeHtml(a.name) + '</button>';
+    }).join('') + '</div>';
+  box.innerHTML = html;
+  var fromRow = box.querySelectorAll('.tf-row')[0];
+  var toRow = box.querySelectorAll('.tf-row')[1];
+  if (fromRow) fromRow.querySelectorAll('.cur-chip').forEach(function (b) {
+    b.addEventListener('click', function () { sheetState.transferFrom = b.getAttribute('data-id'); renderTransferPick(); });
+  });
+  if (toRow) toRow.querySelectorAll('.cur-chip').forEach(function (b) {
+    b.addEventListener('click', function () { sheetState.transferTo = b.getAttribute('data-id'); renderTransferPick(); });
+  });
+}
+
 function openSheetById(id) {
   var data = loadAll();
   for (var i = 0; i < data.records.length; i++) {
@@ -2326,6 +2366,8 @@ function closeSheet() {
 function syncSheetTypeBtns() {
   document.querySelectorAll('#sheet .type-btn').forEach(function (btn) {
     btn.classList.toggle('active', btn.dataset.type === sheetState.currentType);
+    // 转账按钮仅在账户功能开启时出现（转账需要两个账户）
+    if (btn.dataset.type === 'transfer') btn.hidden = !accountOn();
   });
 }
 
@@ -2504,8 +2546,10 @@ function initKeypad() {
       sheetState.currentType = btn.dataset.type;
       sheetState.selectedTopId = null;
       sheetState.selectedSubId = null;
+      if (btn.dataset.type === 'transfer') { sheetState.transferFrom = null; sheetState.transferTo = null; }
       syncSheetTypeBtns();
       renderSheetCats();
+      syncSheetCurUI();
     });
   });
 
@@ -2517,6 +2561,38 @@ function initKeypad() {
     }
     if (amount <= 0) {
       showToast('金额要大于 0 哦');
+      return;
+    }
+    // 新建转账：选转出/转入账户，不算收支、不进分类
+    if (!sheetState.editingId && sheetState.currentType === 'transfer') {
+      var dT = loadAll();
+      var accsT = accountsOf(dT);
+      if (!accsT.length) { showToast('还没有账户，先去账户页加两个吧'); return; }
+      if (!sheetState.transferFrom || !sheetState.transferTo) { showToast('先选转出和转入账户'); return; }
+      if (sheetState.transferFrom === sheetState.transferTo) { showToast('转出和转入不能是同一个账户'); return; }
+      var recT = {
+        id: Date.now() + '-' + Math.random().toString(36).slice(2, 7),
+        type: 'transfer',
+        amount: Math.round(amount * 100) / 100,
+        date: inputDate.value || todayStr(),
+        note: inputNote.value.trim(),
+        fromAccountId: sheetState.transferFrom,
+        toAccountId: sheetState.transferTo
+      };
+      if (sheetState.currency && sheetState.currency !== 'CNY') recT.currency = sheetState.currency;
+      dT.records.push(recT);
+      var rewardT = grantReward();
+      feedbackClick();
+      showToast('转账已记录 🔄 余额已挪账');
+      var eggT = maybeEasterEgg();
+      if (eggT) setTimeout(function () { showToast('🥚 饼饼：' + eggT); }, 2200);
+      flyFishReward('+1 🐟');
+      if (rewardT.streak === 3 || rewardT.streak === 7 || rewardT.streak === 14 || rewardT.streak === 30 || rewardT.streak === 100) {
+        setTimeout(function () { showToast('🔥 连续打卡 ' + rewardT.streak + ' 天！'); }, 2000);
+      }
+      saveAll(dT);
+      closeSheet();
+      renderFlow();
       return;
     }
     if (!sheetState.transferMode && !sheetState.selectedTopId) {
