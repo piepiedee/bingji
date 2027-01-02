@@ -432,6 +432,9 @@ html::-webkit-scrollbar { display: none; }
   font-size: 15px;
   /* 固定行高锁高度：10+20+10=40px，与 .sheet-save 严格同高，不随字体加载漂移 */
   line-height: 20px;
+  /* 中文可任意断行：nowrap + 不收缩，窄屏也绝不竖排（康宝 iPhone 截图 bug 根治） */
+  white-space: nowrap;
+  flex: none;
   padding: 10px 4px;
   cursor: pointer;
   font-family: inherit;
@@ -445,7 +448,11 @@ html::-webkit-scrollbar { display: none; }
   font-weight: 600;
   /* 固定行高锁高度：10+20+10=40px，与 .sheet-cancel 严格同高 */
   line-height: 20px;
-  padding: 10px 22px;
+  /* 中文可任意断行：nowrap + 不收缩，窄屏也绝不竖排 */
+  white-space: nowrap;
+  flex: none;
+  /* 18→16px：给三按钮类型切换腾宽度（360px 屏实测仍富余 10px+） */
+  padding: 10px 16px;
   border-radius: 999px;
   cursor: pointer;
   font-family: inherit;
@@ -459,21 +466,28 @@ html::-webkit-scrollbar { display: none; }
   border-radius: 999px;
   /* 3+34+3=40px：与弹层头部取消/保存按钮同高，三个元素一条水平线 */
   padding: 3px;
+  /* 极窄屏（<360px）兜底：允许切换区横向滚动而不是挤爆取消/保存 */
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
 }
+.type-toggle::-webkit-scrollbar { display: none; }
 
 .type-btn {
   border: none;
   background: none;
   color: var(--sub);
-  font-size: 14px;
+  /* 14→13px + 内边距 18→10px：三按钮总宽收紧，360px 窄屏头部放得下（实测富余 10px+） */
+  font-size: 13px;
   /* 图标 + 文字一行横排，不换行 */
   display: inline-flex;
   align-items: center;
-  gap: 4px;
+  gap: 3px;
   white-space: nowrap;
   /* 固定行高锁高度：8+18+8=34px（配合 .type-toggle 的 3px 内边距 = 40px） */
   line-height: 18px;
-  padding: 8px 18px;
+  padding: 8px 10px;
   border-radius: 999px;
   cursor: pointer;
   font-family: inherit;
@@ -485,7 +499,7 @@ html::-webkit-scrollbar { display: none; }
   font-weight: 600;
 }
 
-.type-ico { font-size: 13px; line-height: 1; }
+.type-ico { font-size: 12px; line-height: 1; }
 
 .sheet-amount {
   display: flex;

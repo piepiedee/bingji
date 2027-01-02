@@ -53,6 +53,7 @@
 - 12-14 第十五批：①底栏全透明（删 `--tabbar-bg` 变量与 backdrop-filter，留顶部细线）；②`.tab-icon` 27→32px + 橘光晕 drop-shadow；③表单输入/下拉统一 ≥16px（`.sheet-row input/select`、`.bs-input`、`.tab-icon-input`）防 iOS 聚焦自动放大；④`* { touch-action: manipulation }` 全禁双击缩放
 - 12-15 第十六批：①底栏顶部细线删除（全透明无边界）；②文档级滚动配套——`.app` 高度改 auto、覆盖层 fixed、弹层底部滑入动画
 - 01-02 ①转账可检索下拉新样式（`.tf-select/.tf-trigger/.tf-panel/.tf-search/.tf-options/.tf-option/.tf-nohit`）：触发按钮走字段框手感（奶油底 + 边框 + 16px 防 iOS 放大），面板卡片样式（白底 + 边框 + `--shadow-card`），选项选中高亮同 `.cur-chip.selected` 橘边，列表 max-height 216px 可滚；②弹层头部元素高度全局统一——`.sheet-cancel`/`.sheet-save` 固定 `line-height:20px` 锁 40px（不随字体加载漂移），`.type-toggle` padding 4→3px + `.type-btn` `line-height:18px` 锁 34px，头部取消/类型切换/保存三元素严格 40px 同高（记一笔与分类管理弹层同效）
+- 01-02 窄屏弹层头部热修：康宝 iPhone（390px）截图里取消/保存被三按钮类型切换挤成竖排（中文可任意断行 + flex 压缩所致）→ 两按钮加 `white-space: nowrap; flex: none` 根治竖排；类型按钮收紧（字号 14→13px、内边距 18→10px、图标文字 gap 4→3px、图标 13→12px）、保存内边距 22→16px，360px 屏三元素放得下且富余；更窄屏 `.type-toggle` 走横向滚动兜底（`min-width:0; overflow-x:auto` + 隐藏滚动条）；实测 390/360/320 三屏宽：取消/切换/保存全 40px 无竖排无溢出，账户/预算/流水账/分类管理弹层头部一并检查无异常
 
 ## index.html（~360 行）
 
